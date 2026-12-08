@@ -26,6 +26,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S={view:'week',active:LS.get('gymlog.active',null),rest:LS.get('gymlog.rest',null),profile:LS.get('gymlog.profile',{weight:null}),bw:LS.get('gymlog.bw',[]),sumW:null,sheet:null,swap:null};
 let workouts=LS.get('gymlog.workouts',[]).sort((a,b)=>b.start-a.start);
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
+const APPV=8;
 let NOTES=LS.get('gymlog.notes',{});S.ptab='charts';S.noteEd=null;
 if(S.active)S.view='workout';
 
@@ -202,7 +203,7 @@ function renderHistory(){
   }
   return h+'</ul>'+backupHTML();
 }
-function backupHTML(){return `<section class="panel" style="margin-top:20px"><h3>Backup</h3><p class="muted small" style="margin:4px 0 10px">Your workouts live in this browser. Copy a backup now and then, or paste one to restore.</p><div class="row2"><button class="btn ghost" id="copybk">Copy backup</button><button class="btn ghost" id="dlbk">Download file</button></div><details><summary>Restore from a backup</summary><textarea id="restore" aria-label="Backup text"></textarea><button class="btn ghost" id="dorestore" style="margin-top:8px">Restore</button> <span class="small" id="rmsg"></span></details></section>`}
+function backupHTML(){return `<section class="panel" style="margin-top:20px"><h3>Backup</h3><p class="muted small" style="margin:4px 0 10px">Your workouts live in this browser. Copy a backup now and then, or paste one to restore.</p><div class="row2"><button class="btn ghost" id="copybk">Copy backup</button><button class="btn ghost" id="dlbk">Download file</button></div><details><summary>Restore from a backup</summary><textarea id="restore" aria-label="Backup text"></textarea><button class="btn ghost" id="dorestore" style="margin-top:8px">Restore</button> <span class="small" id="rmsg"></span></details></section><p class="small muted" style="text-align:center;margin:4px 0 0">Gym Log version ${APPV}</p>`}
 function restore(){
   let arr;try{arr=JSON.parse($('restore').value)}catch(e){$('rmsg').textContent='That is not a valid backup.';return}
   if(!Array.isArray(arr)){$('rmsg').textContent='That is not a valid backup.';return}
@@ -454,7 +455,11 @@ setInterval(()=>{const c=$('clock')||$('miniclock');if(c&&S.active)c.textContent
 history.replaceState({v:'week',d:0},'');if(S.view!=='week')history.pushState({v:S.view,d:1},'');
 render();
 if(S.active)keepAwake(true);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const up=()=>reg.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()})}).catch(()=>{});
+  let had=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(reloaded)return;reloaded=true;persistDraft&&LS.set('gymlog.active',S.active);location.reload()});
+}
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=$('install');b.hidden=false;b.onclick=async()=>{b.hidden=true;deferred.prompt();deferred=null}});
 })();
