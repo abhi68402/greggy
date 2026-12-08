@@ -2,7 +2,9 @@
 
 Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/gym-log/
 
-- **Coach form demos:** a short looping YouTube tutorial for every exercise, playable at 0.5×, with a second coach to switch to
+- **Form demos:** Andrew Kwong (DeltaBolic) form clips that loop like a GIF, played from YouTube
+- **Day preview:** tap any day to see its exercises, goals and form demos before starting
+- **Huawei watch:** live heart rate during workouts over Bluetooth (turn on heart rate data broadcasts; Chrome on Android or desktop)
 - **Progressive overload:** a goal for each exercise every session (add a rep, then add 2.5 kg), plus warm-up sets and a plate calculator
 - **Insights after every workout:** today vs last time, new bests, this week's sets per muscle, abs days and volume
 - **Progress:** chart of estimated 1-rep max per exercise, records and recent sessions
