@@ -39,7 +39,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=14;
+const APPV=15;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -513,6 +513,7 @@ function renderFocus(a){
   const ei=S.fi,e=a.ex[ei],g=e.goal,si=e.sets.findIndex(s=>!s.done);
   let h=`<section class="focus" id="focus"><div class="fnav"><button class="iconbtn" data-fi="${ei-1}" ${ei?'':'disabled'} aria-label="Previous exercise">‹</button><span class="small muted">Exercise ${ei+1} of ${n}</span><button class="iconbtn" data-fi="${ei+1}" ${ei<n-1?'':'disabled'} aria-label="Next exercise">›</button></div>
   <div class="fhd"><h2>${esc(e.n)}</h2>${V[e.n]||F[e.n]?`<button class="formbtn" data-form="${esc(e.n)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Form</button>`:''}</div>`;
+  if(e.t==='w'){const pin=e.u==='pin';h+=`<div class="funit" role="group" aria-label="Weight unit"><span class="small muted">Log in</span><button class="chip sm ${pin?'':'on'}" ${pin?`data-eqm="${ei}|kg"`:''} aria-pressed="${!pin}">kg</button><button class="chip sm ${pin?'on':''}" ${pin?'':`data-eqm="${ei}|pin"`} aria-pressed="${pin}">Plates 1, 2, 3…</button></div>`}
   if(NOTES[e.n])h+=`<div class="mynote"><b>Your note</b><span>${esc(NOTES[e.n])}</span></div>`;
   if(g)h+=`<div class="goal"><span>Goal today</span><b>${esc(goalTxt(e.t,g))}</b><span class="muted">${esc(g.why)}</span></div>`;
   h+=`<ol class="fsets">${e.sets.map((x,i)=>`<li class="${x.done?'done':''} ${i===si?'cur':''}">${x.done&&(e.t==='w'||e.t==='bw')?`<button class="snum wide ${x.f==='r'?'left':''}" data-rl="${ei}-${i}">Set ${i+1}</button>`:`<span>Set ${i+1}</span>`}<span class="v">${x.done?esc(setTxt(e,{kg:x.kg===''?null:+x.kg,reps:x.reps===''?null:+x.reps})):i===si?'now':'·'}</span><span>${x.pr?'<span class="prb">PR</span>':''}${x.f==='r'?'<span class="fb r">+2</span>':''}</span>${x.done?`<button class="chip sm" data-chk="${ei}-${i}">Undo</button>`:'<span></span>'}</li>`).join('')}</ol>`;
