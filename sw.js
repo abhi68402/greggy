@@ -1,5 +1,5 @@
 // Greggy service worker: always tries the newest app files first, falls back to the saved copy offline.
-const V='gymlog-v18';
+const V='gymlog-v19';
 const CORE=['./','index.html','styles.css','app.js','data.js','body.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 const LIB='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all([...CORE.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r.ok&&c.put(u,r))),c.add(LIB).catch(()=>{})])).then(()=>self.skipWaiting()))});
