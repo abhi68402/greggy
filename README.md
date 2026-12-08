@@ -1,12 +1,13 @@
 # Gym Log
 
-A simple workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split.
+Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/gym-log/
 
-- Log weight and reps, tick sets off, rest timer
-- A goal for every exercise each session (double progression: add a rep, then add weight)
-- Insights after every workout: today vs last time, and this week (sets per muscle, abs days, volume)
-- Form demo for each exercise, plus a link to a coach video on YouTube
+- **Coach form demos:** a short looping YouTube tutorial for every exercise, playable at 0.5×, with a second coach to switch to
+- **Progressive overload:** a goal for each exercise every session (add a rep, then add 2.5 kg), plus warm-up sets and a plate calculator
+- **Insights after every workout:** today vs last time, new bests, this week's sets per muscle, abs days and volume
+- **Progress:** chart of estimated 1-rep max per exercise, records and recent sessions
+- Rest timer with sound and vibration, screen stays awake during a workout, swap an exercise when a machine is busy
+- Body-weight log with trend and maintenance calories, 16-week training calendar
+- Installable and works offline (PWA). Data stays in your browser; History → Copy backup or Download file to keep a copy.
 
-Data is saved in your browser. Use **History → Copy backup** to keep a copy.
-
-Exercise photos and steps are from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense).
+Built with plain JavaScript, Chart.js, the YouTube IFrame API and a service worker. Exercise photos are from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Videos belong to their creators and play from YouTube.
