@@ -182,7 +182,7 @@ function formPanel(e){
   const f=F[e.n],yt='https://www.youtube.com/results?search_query='+encodeURIComponent(e.n.replace(/\(.*?\)/g,'')+' proper form tutorial');
   const link=`<a href="${yt}" target="_blank" rel="noopener">Watch a coach demo on YouTube ↗</a>`;
   if(!f)return `<div class="form"><div>${link}</div></div>`;
-  return `<div class="form"><div><div class="demo"><img src="form/${f.id}/0.jpg" alt="${esc(e.n)}: start position" loading="lazy"><img src="form/${f.id}/1.jpg" alt="${esc(e.n)}: end position" loading="lazy"></div><p class="muted small" style="margin:6px 0 0">Start and end positions, looping.</p></div><div><ol>${f.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${link}</div></div>`;
+  return `<div class="form"><div><div class="demo"><img src="form/${f.id}/0.jpg" alt="${esc(e.n)}: start position" loading="lazy" onerror="this.closest('.demo').parentNode.style.display='none'"><img src="form/${f.id}/1.jpg" alt="${esc(e.n)}: end position" loading="lazy"></div><p class="muted small" style="margin:6px 0 0">Start and end positions, looping.</p></div><div><ol>${f.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${link}</div></div>`;
 }
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const byDay=d=>Object.entries(R).find(([,r])=>r.day===d);
