@@ -1,6 +1,6 @@
 # Greggy
 
-Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/gym-log/
+Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/greggy/
 
 - **Form demos:** Andrew Kwong (DeltaBolic) form clips that loop like a GIF, played from YouTube
 - **Day preview:** tap any day to see its exercises, goals and form demos before starting
