@@ -472,3 +472,4 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .rmus i{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--acc) var(--w),var(--line) var(--w))}
 .rmus b{text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.unitbtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:3px 9px;font:700 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}

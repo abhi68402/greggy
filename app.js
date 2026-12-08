@@ -12,6 +12,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const DEF=JSON.parse(JSON.stringify(R));
 {const sv=LS.get('gymlog.routines',null);if(sv)for(const k of Object.keys(R))if(sv[k]&&Array.isArray(sv[k].ex))R[k]=sv[k]}
 const saveR=()=>LS.set('gymlog.routines',R);
+if(!LS.get('gymlog.nohevy',false)){for(const k of Object.keys(R))for(const e of R[k].ex)if(e.t==='w'||e.t==='bw')e.sets=e.sets.map(()=>[null,null]);if(LS.get('gymlog.routines',null))saveR();LS.set('gymlog.nohevy',true)}
 if(!LS.get('gymlog.absmig2',false)){const ab=n=>(F[n]&&F[n].m==='abdominals')||/crunch|leg raise|plank/i.test(n);
   for(const k of Object.keys(R)){const want=!!DEF[k]&&!!DEF[k].abs;if(!!R[k].abs===want)continue;R[k].abs=want;
     if(!want)R[k].ex=R[k].ex.filter(e=>!ab(e.n));else if(!R[k].ex.some(e=>ab(e.n)))R[k].ex.push(...JSON.parse(JSON.stringify(DEF[k].ex.filter(e=>ab(e.n)))))}
@@ -38,7 +39,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=13;
+const APPV=14;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -208,7 +209,7 @@ function renderWorkout(){
     if(wu)h+=`<div class="wu"><span class="wul">Warm-up</span>${wu.split(' · ').map(x=>`<span class="wuc">${x}</span>`).join('<span class="wua">›</span>')}</div>`;
     if(pl)h+=`<div class="wu"><span class="wul">Plates each side</span><span class="wuc">${pl}</span></div>`;
     if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. Lower the weight slowly and make the last rep true failure.</p>`;
-    h+=`<table class="sets"><thead><tr><th>Set</th><th>Last</th>${kgHead?`<th>${kgHead}</th>`:''}<th>${unit(e.t)}</th><th></th></tr></thead><tbody>`;
+    h+=`<table class="sets"><thead><tr><th>Set</th><th>Last</th>${kgHead?`<th>${e.t==='w'?`<button class="unitbtn" data-eqm="${ei}|${e.u==='pin'?'kg':'pin'}" aria-label="Weight unit: ${kgHead}. Tap to switch to ${e.u==='pin'?'kg':'plate count'}.">${kgHead} ⇄</button>`:kgHead}</th>`:''}<th>${unit(e.t)}</th><th></th></tr></thead><tbody>`;
     e.sets.forEach((s,si)=>{
       const pk=g&&g.kg!=null?g.kg:(e.prev[si]?.kg??''),pr=g&&si===0?g.reps:(e.prev[si]?.reps??'');
       h+=`<tr class="${s.done?'done':''}"><td class="n">${s.done&&(e.t==='w'||e.t==='bw')?`<button class="snum ${s.f==='r'?'left':''}" data-rl="${ei}-${si}" aria-label="Set ${si+1}: ${s.f==='r'?'stopped with reps left':'to failure'}. Tap to change.">${si+1}</button>`:si+1}${s.pr?'<span class="prb">PR</span>':''}${s.f==='r'?'<span class="fb r" title="Stopped with reps left">+2</span>':''}</td><td class="prev">${prevTxt(e.prev[si],e.t)}</td>${kgHead?`<td class="w"><input id="kg-${ei}-${si}" type="number" inputmode="${e.u==='pin'?'numeric':'decimal'}" step="${e.u==='pin'?1:0.5}" value="${esc(s.kg)}" placeholder="${esc(pk)}" data-f="kg" data-e="${ei}" data-s="${si}" aria-label="Weight, set ${si+1}"></td>`:''}<td class="w"><input id="rp-${ei}-${si}" type="number" inputmode="numeric" value="${esc(s.reps)}" placeholder="${esc(pr)}" data-f="reps" data-e="${ei}" data-s="${si}" aria-label="${unit(e.t)}, set ${si+1}"></td><td><button class="chk" data-chk="${ei}-${si}" aria-label="Mark set ${si+1} done" aria-pressed="${s.done}">✓</button></td></tr>`;
