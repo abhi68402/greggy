@@ -256,8 +256,6 @@ body{padding-bottom:calc(var(--nav) + 120px + env(safe-area-inset-bottom,0px))}
 .mini .mdot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent);animation:beat 1.6s infinite}
 .mini #miniclock{font-variant-numeric:tabular-nums;font-weight:700}
 .mini .muted{color:inherit;opacity:.65}.mini .mgo{margin-left:auto;font-weight:700}
-.pro .prorow{display:flex;gap:16px;align-items:center}
-.proring{width:84px;height:84px;flex:none}
 .probars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:64px;margin-top:10px;align-items:end}
 .probars div{display:grid;grid-template-rows:1fr auto;height:100%;text-align:center;font-size:12px;color:var(--soft)}
 .probars i{display:block;align-self:end;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;animation:grow2 .6s cubic-bezier(.2,.8,.2,1)}
@@ -317,3 +315,19 @@ body:not([data-tab=week]) #install{display:none}
 .mleg{align-items:center;gap:8px}
 .mleg .mgrad{width:56px;margin:0;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--mz0),color-mix(in srgb,var(--acc) 67%,var(--mz0)))}
 .mleg .mgrad.b{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 67%,var(--mz0)),var(--acc))}
+
+/* v7 streak, PR, notes */
+.streak .sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.streak .sk>div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.streak .big{font-size:36px}.streak .of{font-size:18px;color:var(--soft);margin-left:2px}
+.wkdots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.wd{aspect-ratio:1;max-width:40px;width:100%;justify-self:center;border-radius:50%;display:grid;place-items:center;font:700 14px Inter,sans-serif;color:var(--soft);background:var(--bg);border:1.5px solid var(--line)}
+.wd.on{border-color:transparent;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.wd.td:not(.on){border-color:var(--ink);color:var(--ink)}
+.prb{display:inline-block;margin-left:4px;font:800 10px Inter,sans-serif;letter-spacing:.5px;padding:2px 5px;border-radius:6px;background:#f5c542;color:#15171a;vertical-align:2px;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.sets .n{white-space:nowrap}
+.mynote{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:8px;align-items:baseline;width:100%;margin:6px 0 4px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f5c542 12%,transparent);border-left:3px solid #f5c542;font-size:14px}
+.mynote b{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#f5c542;white-space:nowrap}
+.mynote.ed{cursor:default;align-items:center;padding:8px}
+.mynote.ed input{flex:1;min-width:0}
+.pvnote{display:block;color:#f5c542}
