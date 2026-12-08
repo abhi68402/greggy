@@ -333,9 +333,9 @@ body:not([data-tab=week]) #install{display:none}
 .pvnote{display:block;color:#f5c542}
 
 /* v9: backup nag, deload, abs row, failure tap, body progress, share */
-.nag,.dl,.dlon{display:grid;gap:10px;border:1.5px solid var(--line)}
-.nag{border-color:#f5c542}.nag b,.dl b,.dlon b{font-size:17px}
-.dl{border-color:var(--acc)}
+.nag,.dlcard,.dlon{display:grid;gap:10px;border:1.5px solid var(--line)}
+.nag{border-color:#f5c542}.nag b,.dlcard b,.dlon b{font-size:17px}
+.dlcard{border-color:var(--acc)}
 .dlon{grid-template-columns:minmax(0,1fr) auto;align-items:center;background:color-mix(in srgb,var(--green) 14%,var(--card));border-color:var(--green)}
 .absrow{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .absrow b{font-size:14px}.absrow span:nth-child(2){display:flex;gap:4px}
@@ -407,3 +407,50 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .wnudge{border:1.5px solid #f5c542}
 .stp,.stepper input{min-height:56px}.stepper{margin:6px 0}.fhd h2{font-size:30px}.fsets{margin:8px 0}.fsets li{min-height:38px;padding:5px 12px}.fdone{min-height:58px;margin-top:8px}
 .focus{padding-bottom:40px}
+
+/* v11 readability pass */
+/* form sheet */
+.sheet{min-height:72svh;padding:6px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.grab{width:48px;height:5px;margin:6px auto 12px;cursor:pointer}
+.shhead{align-items:flex-start}.shhead>div{flex:1}
+.shhead h2{font-size:32px;line-height:1.05}
+.shsub{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-top:2px}
+.shclose{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center}
+.shclose:active{transform:scale(.92)}
+.sheet .seg{margin:14px 0 12px}
+.gif{height:min(56svh,560px)}
+.gif iframe,.gif>div:first-child{transform:translate(-50%,-50%) scale(1.34)}
+.gif .poster{filter:blur(6px) brightness(.55);transform:scale(1.1)}
+.vload{background:none;gap:10px;align-content:center;font-size:15px;z-index:1}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid #fff4;border-top-color:#fff;animation:spin .8s linear infinite;justify-self:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.facts div{background:var(--card);border-radius:12px;padding:8px 10px;text-align:center}
+.facts span{display:block;font-size:12px;color:var(--soft);font-weight:600}
+.facts b{font:700 20px "Barlow Condensed",sans-serif;white-space:nowrap}
+.credit{font-size:13px;margin-top:10px}
+.hlist{margin:6px 0 0;font-size:14px}
+.hlist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.hlist span{text-align:right;font-variant-numeric:tabular-nums}
+/* Today */
+.streak .sk>div{display:grid;gap:2px;padding:10px 12px}
+.streak .sk span{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.streak .sk b{font:700 34px/1 "Barlow Condensed",sans-serif}
+.streak .sk b i{font-style:normal;font-size:18px;color:var(--soft)}
+.absrow .small{white-space:nowrap}
+/* workout cards */
+.exname h3{text-decoration:none}
+.exname h3::after{content:" ›";color:var(--soft);font-weight:400}
+.goal{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 10px;padding:10px 12px}
+.goal>span:first-child{font-size:13px;font-weight:600;color:var(--soft)}
+.goal b{font-size:24px}
+.goal .muted{grid-column:1/-1;font-size:13px;line-height:1.4}
+.wu{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px;font-size:13px}
+.wul{color:var(--soft);font-weight:600}
+.wuc{background:var(--card);border-radius:8px;padding:3px 8px;font-weight:600;font-variant-numeric:tabular-nums}
+.wua{color:var(--soft)}
+.stall{font-size:13px;line-height:1.4;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--orange) 12%,transparent)}
+.sets th{font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.exfoot .addset.narrow{background:none;color:var(--soft);font-weight:500;padding:0 10px}
+.ex .note{font-size:14px;line-height:1.45}
+.wu+.wu{margin-top:-4px}

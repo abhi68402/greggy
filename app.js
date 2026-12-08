@@ -26,7 +26,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S={view:'week',active:LS.get('gymlog.active',null),rest:LS.get('gymlog.rest',null),profile:LS.get('gymlog.profile',{weight:null}),bw:LS.get('gymlog.bw',[]),sumW:null,sheet:null,swap:null};
 let workouts=LS.get('gymlog.workouts',[]).sort((a,b)=>b.start-a.start);
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=10;
+const APPV=11;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -96,8 +96,8 @@ function renderWeek(){
     h+=`<section class="today ${isLt(r.col)?'lt':''}" style="background:${C[r.col]}"><div><div class="k">Today, ${DAYS[d]}</div><h2>${esc(r.name)}</h2>${r.note?`<div>${esc(r.note)}</div>`:''}<ul>${r.ex.map(e=>`<li>${esc(e.n)}</li>`).join('')}</ul><div class="row2"><button class="btn" data-start="${id}">${S.active?'Resume workout':'Start workout'}</button><button class="btn onacc" data-pv="${id}">Preview</button></div></div>${plateSVG(r.col,r.name)}</section>`;
   }else h+=`<section class="today" style="background:var(--char)"><div><div class="k">Today, Sunday</div><h2>Rest day</h2><p>Recover, eat well, and walk a little. Pick any day below to train anyway.</p></div>${plateSVG('char','Rest')}</section>`;
   const ws=weekStart(Date.now());
-  h+=deloadPanel()+weightNudge()+streakPanel()+backupNag();
-  h+=`<h2 style="margin:22px 0 4px">This week</h2><p class="muted small" style="margin:0 0 8px">Tap a day to preview it. Warm up properly, then 2 working sets to failure on every exercise.</p><ul class="days">`;
+  h+=([deloadPanel(),weightNudge(),backupNag()].find(x=>x)||'')+streakPanel();
+  h+=`<h2 style="margin:22px 0 4px">This week</h2><p class="muted small" style="margin:0 0 8px">Tap a day to see its exercises. Every exercise: warm up, then 2 sets to failure.</p><ul class="days">`;
   for(const i of [1,2,3,4,5,6,0]){const e=byDay(i);
     if(!e){h+=`<li class="day ${i===d?'on':''}"><span class="dot" style="background:var(--line);color:var(--soft)">Su</span><div><b>Sunday</b><span class="muted small">Rest</span></div><span></span></li>`;continue}
     const [id,r]=e,done=workouts.find(w=>w.rid===id&&w.start>=ws);
@@ -120,15 +120,15 @@ function deloadPanel(){
   const names=[...new Set(Object.values(R).flatMap(r=>r.ex.filter(e=>e.t==='w').map(e=>e.n)))],st=names.filter(n=>stalled(n,'w'));
   if(hard<7&&st.length<3)return '';
   const why=hard>=7?`You've trained hard for ${hard} weeks in a row.`:`${st.length} lifts haven't moved in 3 sessions: ${st.slice(0,3).join(', ')}.`;
-  return `<section class="panel dl"><b>Time for a lighter week?</b><p class="small" style="margin:4px 0 10px">${esc(why)} One week at about 60% weight, same exercises, no failure. Joints recover and strength usually jumps after.</p><div class="row2"><button class="btn" id="dlstart">Start deload week</button><button class="btn ghost" id="dlsnooze">Not now</button></div></section>`;
+  return `<section class="panel dlcard"><b>Time for a lighter week?</b><p class="small" style="margin:4px 0 10px">${esc(why)} One week at about 60% weight, same exercises, no failure. Joints recover and strength usually jumps after.</p><div class="row2"><button class="btn" id="dlstart">Start deload week</button><button class="btn ghost" id="dlsnooze">Not now</button></div></section>`;
 }
 function streakPanel(){
   const ws=weekStart(Date.now()),by={};for(const w of workouts){const k=weekStart(w.start);by[k]=(by[k]||0)+1}
   const GOAL=4,now=by[ws]||0;let streak=now>=GOAL?1:0;for(let k=weekStart(ws-1),n=0;n<520&&(by[k]||0)>=GOAL;k=weekStart(k-1),n++)streak++;
   const plan=Object.keys(R).length,dn=new Date(),mo=workouts.filter(w=>{const x=new Date(w.start);return x.getMonth()===dn.getMonth()&&x.getFullYear()===dn.getFullYear()}).length;
   const dots=[1,2,3,4,5,6,0].map(i=>{const w=workouts.find(w=>w.start>=ws&&new Date(w.start).getDay()===i),t=dn.getDay()===i;return `<span class="wd ${w?'on':''} ${t?'td':''}" style="${w?`background:${C[w.col]||'var(--acc)'};color:${isLt(w.col)?'#15171a':'#fff'}`:''}">${w?'✓':DAYS[i][0]}</span>`}).join('');
-  const left=GOAL-now,msg=now>=GOAL?(now>=plan?'Every planned day done this week. Great week.':'This week counts toward your streak.'):`${left} more workout${left>1?'s':''} this week to ${streak?'keep':'start'} your streak.`;
-  return `<section class="panel streak"><div class="sk"><div><div class="big">${streak}</div><div class="small muted">week streak</div></div><div><div class="big">${now}<span class="of">/${plan}</span></div><div class="small muted">this week</div></div><div><div class="big">${mo}</div><div class="small muted">in ${dn.toLocaleString('en',{month:'long'})}</div></div></div><div class="wkdots" aria-label="Days trained this week">${dots}</div><p class="small muted" style="margin:10px 0 0">${msg} A week counts when you train ${GOAL}+ days.</p>${(()=>{const ab=new Set(workouts.filter(w=>w.start>=ws&&w.ex.some(e=>isAbs(e.n))).map(w=>new Date(w.start).toDateString())).size;return `<div class="absrow ${ab>=3?'ok':''}"><b>Abs</b><span>${[0,1,2].map(i=>`<i class="${i<ab?'on':''}"></i>`).join('')}</span><span class="small">${ab} of 3 this week${ab>=3?' · done':' · Mon, Thu, Sat'}</span></div>`})()}</section>`;
+  const left=GOAL-now,msg=now>=GOAL?(now>=plan?'Every planned day done this week. Great week.':'This week counts toward your streak.'):`${left} more workout${left>1?'s':''} this week ${streak?'keeps':'starts'} your streak (4 a week).`;
+  return `<section class="panel streak"><div class="sk"><div><span>Streak</span><b>${streak}<i> wk</i></b></div><div><span>This week</span><b>${now}<i>/${plan}</i></b></div><div><span>${dn.toLocaleString('en',{month:'long'})}</span><b>${mo}</b></div></div><div class="wkdots" aria-label="Days trained this week">${dots}</div><p class="small muted" style="margin:10px 0 0" title="A week counts when you train ${GOAL}+ days">${msg}</p>${(()=>{const ab=new Set(workouts.filter(w=>w.start>=ws&&w.ex.some(e=>isAbs(e.n))).map(w=>new Date(w.start).toDateString())).size;return `<div class="absrow ${ab>=3?'ok':''}"><b>Abs</b><span>${[0,1,2].map(i=>`<i class="${i<ab?'on':''}"></i>`).join('')}</span><span class="small">${ab}/3${ab>=3?' · done':' · Mon, Thu, Sat'}</span></div>`})()}</section>`;
 }
 const MZ={f:{chest:['chest'],deltoids:['shoulders'],biceps:['biceps'],triceps:['triceps'],abs:['abdominals'],obliques:['abdominals'],quadriceps:['quadriceps'],calves:['calves'],trapezius:['upper back']},
   b:{trapezius:['upper back'],deltoids:['shoulders'],'upper-back':['lats','upper back'],triceps:['triceps'],'lower-back':['lower back'],gluteal:['glutes'],hamstring:['hamstrings'],calves:['calves']}};
@@ -191,9 +191,10 @@ function renderWorkout(){
     else if(NOTES[e.n])h+=`<button class="mynote" data-noteed="${ei}" aria-label="Edit note"><b>Your note</b><span>${esc(NOTES[e.n])}</span></button>`;
     if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;
     if(g)h+=`<div class="goal"><span>Goal today</span><b>${esc(goalTxt(e.t,g))}</b><span class="muted">${esc(g.why)}</span></div>`;
-    if(wu||pl)h+=`<p class="note small">${wu?`Warm-up: ${wu}`:''}${wu&&pl?' · ':''}${pl?`Plates per side: ${pl}`:''}</p>`;
-    if(stalled(e.n,e.t))h+=`<p class="stall">No progress in 3 sessions. Slow the lowering part and make the last rep a true failure. Check sleep and food.</p>`;
-    h+=`<table class="sets"><thead><tr><th>Set</th><th>Last time</th>${kgHead?`<th>${kgHead}</th>`:''}<th>${unit(e.t)}</th><th></th></tr></thead><tbody>`;
+    if(wu)h+=`<div class="wu"><span class="wul">Warm-up</span>${wu.split(' · ').map(x=>`<span class="wuc">${x}</span>`).join('<span class="wua">›</span>')}</div>`;
+    if(pl)h+=`<div class="wu"><span class="wul">Plates each side</span><span class="wuc">${pl}</span></div>`;
+    if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. Lower the weight slowly and make the last rep true failure.</p>`;
+    h+=`<table class="sets"><thead><tr><th>Set</th><th>Last</th>${kgHead?`<th>${kgHead}</th>`:''}<th>${unit(e.t)}</th><th></th></tr></thead><tbody>`;
     e.sets.forEach((s,si)=>{
       const pk=g&&g.kg!=null?g.kg:(e.prev[si]?.kg??''),pr=g&&si===0?g.reps:(e.prev[si]?.reps??'');
       h+=`<tr class="${s.done?'done':''}"><td class="n">${si+1}${s.pr?'<span class="prb">PR</span>':''}${s.f==='f'?'<span class="fb" title="Real failure">F</span>':s.f==='r'?'<span class="fb r" title="Reps left">+2</span>':''}</td><td class="prev">${prevTxt(e.prev[si],e.t)}</td>${kgHead?`<td class="w"><input id="kg-${ei}-${si}" type="number" inputmode="decimal" step="0.5" value="${esc(s.kg)}" placeholder="${esc(pk)}" data-f="kg" data-e="${ei}" data-s="${si}" aria-label="Weight, set ${si+1}"></td>`:''}<td class="w"><input id="rp-${ei}-${si}" type="number" inputmode="numeric" value="${esc(s.reps)}" placeholder="${esc(pr)}" data-f="reps" data-e="${ei}" data-s="${si}" aria-label="${unit(e.t)}, set ${si+1}"></td><td><button class="chk" data-chk="${ei}-${si}" aria-label="Mark set ${si+1} done" aria-pressed="${s.done}">✓</button></td></tr>`;
@@ -376,28 +377,32 @@ function destroyMedia(){if(player){try{player.destroy()}catch(e){}player=null}if
 function renderSheet(){
   const sh=S.sheet;if(!sh)return;destroyMedia();
   const n=sh.name,v=V[n],f=F[n],b=bestOf(n);
+  const fx=[],ae=S.active&&S.active.ex.find(e=>e.n===n);if(ae&&ae.goal)fx.push(['Goal today',goalTxt(ae.t,ae.goal)]);
+  const lp=sessions(n)[0];if(lp){const t0=topSet(lp.e.t||'w',lp.e.sets);if(t0)fx.push(['Last time',setTxt(lp.e,t0)])}if(b&&fx.length<3)fx.push(['Best ever',setTxt({t:b.t},b.b)]);
+  const facts=fx.length?`<div class="facts">${fx.map(([k,x])=>`<div><span>${k}</span><b>${esc(x)}</b></div>`).join('')}</div>`:'';
+  const MUSN={abdominals:'Abs',quadriceps:'Quads',lats:'Lats','upper back':'Upper back','lower back':'Lower back'};
   let body='';
   if(sh.tab==='form'){
     if(v){
-      body=`<div class="gif" id="gif"><div id="yt"></div><img class="poster" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""><div class="vload">Loading…</div></div><p class="credit">Form by <b>Andrew Kwong (DeltaBolic)</b> · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">Watch with sound ↗</a></p>`;
+      body=`<div class="gif" id="gif"><div id="yt"></div><img class="poster" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""><div class="vload"><i class="spin"></i>Loading demo</div></div>${facts}<p class="credit">Demo by Andrew Kwong (DeltaBolic) · <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">With sound ↗</a></p>`;
     }else if(f){
-      body=`<div class="gif photo"><img src="form/${f.id}/0.jpg" alt="${esc(n)}: start position"><img src="form/${f.id}/1.jpg" alt="${esc(n)}: end position"></div><p class="credit">No DeltaBolic demo for this one yet, so this loops the start and end positions.</p>`;
+      body=`<div class="gif photo"><img src="form/${f.id}/0.jpg" alt="${esc(n)}: start position"><img src="form/${f.id}/1.jpg" alt="${esc(n)}: end position"></div>${facts}<p class="credit">Start and end positions. No video demo for this one yet.</p>`;
     }else body=`<div class="empty">No demo for this exercise yet. <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' proper form')}" target="_blank" rel="noopener">Search YouTube ↗</a></div>`;
   }else{
     if(!b)body=`<div class="empty">No sessions logged for ${esc(n)} yet.</div>`;
     else{
       const t=b.t,heavy=b.ss.reduce((a,x)=>Math.max(a,...x.e.sets.map(s=>s.kg||0)),0),reps=b.ss.reduce((a,x)=>Math.max(a,...x.e.sets.map(s=>s.reps||0)),0);
-      body=`<div class="figs"><div><div class="muted small">Best set</div><div class="big">${esc(setTxt({t},b.b))}</div></div>${t==='w'?`<div><div class="muted small">Est. 1-rep max</div><div class="big">${Math.round(score(t,b.b))} kg</div></div><div><div class="muted small">Heaviest</div><div class="big">${heavy} kg</div></div>`:`<div><div class="muted small">Most ${unit(t)}</div><div class="big">${reps}</div></div>`}<div><div class="muted small">Sessions</div><div class="big">${b.ss.length}</div></div></div><div class="chartbox"><canvas id="pchart" aria-label="${esc(n)} progress chart"></canvas></div><h3 style="margin:16px 0 6px">Recent sessions</h3><div class="dl">${b.ss.slice(0,8).map(x=>`<div><b>${dstr(x.w.start)}</b><span>${x.e.sets.map(s=>esc(setTxt(x.e,s))).join('<br>')}</span></div>`).join('')}</div>`;
+      body=`<div class="figs"><div><div class="muted small">Best ever</div><div class="big">${esc(setTxt({t},b.b))}</div></div>${t==='w'?`<div><div class="muted small">Est. 1-rep max</div><div class="big">${Math.round(score(t,b.b))} kg</div></div><div><div class="muted small">Heaviest</div><div class="big">${heavy} kg</div></div>`:`<div><div class="muted small">Most ${unit(t)}</div><div class="big">${reps}</div></div>`}<div><div class="muted small">Sessions</div><div class="big">${b.ss.length}</div></div></div><div class="chartbox"><canvas id="pchart" aria-label="${esc(n)} progress chart"></canvas></div><h3 style="margin:16px 0 6px">Recent sessions</h3><div class="hlist">${b.ss.slice(0,8).map(x=>`<div><b>${dstr(x.w.start)}</b><span>${x.e.sets.map(s=>esc(setTxt(x.e,s))).join('<br>')}</span></div>`).join('')}</div>`;
     }
   }
   const el=$('sheet');el.className='on';
-  el.innerHTML=`<div class="scrim" data-close="1"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(n)}"><div class="grab"></div><div class="shhead"><h2>${esc(n)}</h2>${f?`<span class="tag">${esc(f.m)}</span>`:''}<button class="iconbtn" data-close="1" aria-label="Close">×</button></div><div class="seg"><button data-tab="form" aria-pressed="${sh.tab==='form'}">Form demo</button><button data-tab="progress" aria-pressed="${sh.tab==='progress'}">Progress</button></div><div class="shbody">${body}</div></div>`;
+  el.innerHTML=`<div class="scrim" data-close="1"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(n)}"><div class="grab" data-close="1"></div><div class="shhead"><div><h2>${esc(n)}</h2>${f?`<span class="shsub">${esc(MUSN[f.m]||f.m[0].toUpperCase()+f.m.slice(1))}</span>`:''}</div><button class="shclose" data-close="1" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div><div class="seg"><button data-tab="form" aria-pressed="${sh.tab==='form'}">How to do it</button><button data-tab="progress" aria-pressed="${sh.tab==='progress'}">My history</button></div><div class="shbody">${body}</div></div>`;
   if(sh.tab==='form'&&v)mountVideo(v);
   if(sh.tab==='progress'&&b)drawChart(b,n);
 }
 async function mountVideo(v){
   const ok=await loadYT();const box=$('yt');if(!box||!S.sheet)return;
-  const shown=()=>{const g=$('gif');if(g)g.classList.add('playing')};
+  let rev=false;const shown=()=>{if(rev)return;rev=true;setTimeout(()=>{const g=$('gif');if(g)g.classList.add('playing')},2600)};
   if(!ok){box.outerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?autoplay=1&mute=1&loop=1&playlist=${esc(v.id)}&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3" allow="autoplay; encrypted-media" title="${esc(v.t)}" tabindex="-1"></iframe>`;setTimeout(shown,1500);return}
   player=new YT.Player('yt',{videoId:v.id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,mute:1,playsinline:1,loop:1,playlist:v.id,controls:0,disablekb:1,fs:0,rel:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0},
     events:{onReady:e=>{e.target.mute();e.target.playVideo()},onStateChange:e=>{if(e.data===1)shown();if(e.data===0){e.target.seekTo(0);e.target.playVideo()}}}});
