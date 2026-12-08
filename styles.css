@@ -264,7 +264,7 @@ body{padding-bottom:calc(var(--nav) + 120px + env(safe-area-inset-bottom,0px))}
 @keyframes grow2{from{height:0}}
 .mmap svg{width:100%;max-width:440px;display:block;margin:8px auto 0}
 .mmap ellipse,.mmap rect{transition:fill .4s}
-.ml{font:600 13px Inter,sans-serif;fill:var(--soft)}
+.ml{font:700 44px Inter,sans-serif;letter-spacing:6px;fill:var(--soft)}
 .mleg{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--soft);margin-top:6px}
 .mleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .rlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -303,3 +303,17 @@ body:not([data-tab=week]) #install{display:none}
 .dayinfo{position:relative;padding-right:18px}
 .dayinfo::after{content:"›";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:22px;color:var(--soft)}
 .day b{line-height:1.3}
+
+/* v6 muscle map */
+.mmap{--mz0:color-mix(in srgb,var(--soft) 38%,var(--line));--mzx:color-mix(in srgb,var(--soft) 14%,var(--line))}
+.mmap svg{max-width:480px}
+.mzx{fill:var(--mzx)}
+.mz{cursor:pointer;transition:fill .5s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.mz path{stroke:var(--card);stroke-width:2;paint-order:stroke}
+.mz:hover{opacity:.85}
+.mz.sel path{stroke:var(--ink);stroke-width:5}
+.mzcap{text-align:center;font-size:14px;color:var(--soft);margin:6px 0 2px;min-height:21px}
+.mzcap b{color:var(--ink)}
+.mleg{align-items:center;gap:8px}
+.mleg .mgrad{width:56px;margin:0;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--mz0),color-mix(in srgb,var(--acc) 67%,var(--mz0)))}
+.mleg .mgrad.b{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 67%,var(--mz0)),var(--acc))}

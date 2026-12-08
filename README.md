@@ -16,3 +16,7 @@ Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower s
 - Installable and works offline (PWA). Data stays in your browser; History → Copy backup or Download file to keep a copy.
 
 Built with plain JavaScript, Chart.js, the YouTube IFrame API and a service worker. Exercise photos are from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Videos belong to their creators and play from YouTube.
+
+## Credits
+
+- Muscle map body outline: [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) by Hicham ELABBASSI, MIT License.

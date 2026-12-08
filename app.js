@@ -100,15 +100,21 @@ function proteinPanel(){
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {k,l:'MTWTFSS'[(d.getDay()+6)%7],v:(PRO[k]||[]).reduce((a,b)=>a+b,0)}});
   return `<section class="panel pro"><div class="prorow"><svg class="proring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="40" cy="40" r="34" fill="none" stroke="${tot>=goal?'var(--ok)':'var(--acc)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-pct)}" transform="rotate(-90 40 40)" style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)"/></svg><div><h2>Protein today</h2><div class="big">${tot} <span class="small muted">of ${goal} g</span></div><div class="small muted">${tot>=goal?'Target hit. Nice.':`${goal-tot} g to go`}</div></div></div><div class="chips">${[10,20,30,40].map(n=>`<button class="chip" data-pro="${n}">+${n} g</button>`).join('')}${list.length?'<button class="chip" id="proundo">Undo</button>':''}</div><div class="probars" aria-label="Protein last 7 days">${days.map(d=>`<div><i style="height:${Math.min(100,d.v/goal*100)}%;${d.v>=goal?'background:var(--ok)':d.v?'':'background:var(--line)'}"></i><span>${d.l}</span></div>`).join('')}</div><p class="small muted" style="margin:6px 0 0">Egg ≈ 6 g · 100 g chicken ≈ 30 g · scoop of whey ≈ 24 g · 100 g paneer ≈ 18 g</p></section>`;
 }
+const MZ={f:{chest:['chest'],deltoids:['shoulders'],biceps:['biceps'],triceps:['triceps'],abs:['abdominals'],obliques:['abdominals'],quadriceps:['quadriceps'],calves:['calves'],trapezius:['upper back']},
+  b:{trapezius:['upper back'],deltoids:['shoulders'],'upper-back':['lats','upper back'],triceps:['triceps'],'lower-back':['lower back'],gluteal:['glutes'],hamstring:['hamstrings'],calves:['calves']}};
+const MZN={chest:'Chest',deltoids:'Shoulders',biceps:'Biceps',triceps:'Triceps',abs:'Abs',obliques:'Abs',quadriceps:'Quads',calves:'Calves',trapezius:'Traps and upper back','upper-back':'Lats and upper back','lower-back':'Lower back',gluteal:'Glutes',hamstring:'Hamstrings'};
 function muscleMap(mus){
-  const f=m=>{const n=mus[m]||0;return n?`color-mix(in srgb,var(--acc) ${Math.round(30+70*Math.min(1,n/20))}%,var(--line))`:'var(--line)'};
-  const E=(m,cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f(m)}"><title>${m}: ${mus[m]||0} sets</title></ellipse>`;
-  const Rr=(m,x,y,w,h,r)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f(m)}"><title>${m}: ${mus[m]||0} sets</title></rect>`;
-  const head=x=>`<circle cx="${x}" cy="26" r="15" fill="var(--soft)" opacity=".35"/><rect x="${x-6}" y="40" width="12" height="10" fill="var(--soft)" opacity=".35"/>`;
-  const front=head(90)+E('shoulders',62,68,13,11)+E('shoulders',118,68,13,11)+Rr('chest',68,58,22,32,9)+Rr('chest',90,58,22,32,9)+E('biceps',51,103,8,18)+E('biceps',129,103,8,18)+`<ellipse cx="46" cy="144" rx="6.5" ry="18" fill="var(--line)"/><ellipse cx="134" cy="144" rx="6.5" ry="18" fill="var(--line)"/>`+Rr('abdominals',75,94,30,60,10)+E('quadriceps',77,198,12,34)+E('quadriceps',103,198,12,34)+E('calves',77,262,8,22)+E('calves',103,262,8,22);
-  const back=head(270)+Rr('upper back',248,56,44,34,12)+E('shoulders',242,68,13,11)+E('shoulders',298,68,13,11)+E('lats',257,110,12,24)+E('lats',283,110,12,24)+E('triceps',231,103,8,18)+E('triceps',309,103,8,18)+Rr('lower back',259,130,22,24,6)+E('glutes',258,170,13,14)+E('glutes',282,170,13,14)+E('hamstrings',258,210,11,28)+E('hamstrings',282,210,11,28)+E('calves',258,262,9,22)+E('calves',282,262,9,22);
-  const low=Object.keys({chest:1,shoulders:1,lats:1,'upper back':1,biceps:1,triceps:1,quadriceps:1,hamstrings:1,glutes:1,abdominals:1}).filter(m=>(mus[m]||0)<6);
-  return `<div class="mmap"><svg viewBox="20 0 320 312" role="img" aria-label="Muscles trained this week"><text x="90" y="306" text-anchor="middle" class="ml">Front</text><text x="270" y="306" text-anchor="middle" class="ml">Back</text>${front}${back}</svg><div class="mleg"><span><i style="background:var(--line)"></i>0</span><span><i style="background:color-mix(in srgb,var(--acc) 50%,var(--line))"></i>~6</span><span><i style="background:var(--acc)"></i>20+ sets</span></div>${low.length&&low.length<10?`<p class="small muted" style="margin:6px 0 0">Light this week: ${low.join(', ')}.</p>`:''}</div>`;
+  if(!window.BODY)return '';
+  const heat=n=>n?`color-mix(in srgb,var(--acc) ${Math.round(22+78*Math.min(1,n/20))}%,var(--mz0))`:'var(--mz0)';
+  const side=k=>Object.entries(BODY[k]).map(([slug,ps])=>{const m=MZ[k][slug],d=ps.map(x=>`<path d="${x}"/>`).join('');
+    if(!m)return `<g class="mzx">${d}</g>`;const n=m.reduce((a,x)=>a+(mus[x]||0),0);
+    return `<g class="mz" data-mz="${MZN[slug]}" data-n="${n}" style="fill:${heat(n)}"><title>${MZN[slug]}: ${n} sets</title>${d}</g>`}).join('');
+  const low=['chest','shoulders','lats','upper back','biceps','triceps','quadriceps','hamstrings','glutes','abdominals'].filter(m=>(mus[m]||0)<6);
+  const nice={abdominals:'abs',quadriceps:'quads'};
+  return `<div class="mmap"><svg viewBox="30 110 1390 1290" role="img" aria-label="Muscles trained this week"><g>${side('f')}</g><g>${side('b')}</g><text x="364" y="1392" text-anchor="middle" class="ml">FRONT</text><text x="1084" y="1392" text-anchor="middle" class="ml">BACK</text></svg>
+  <p class="mzcap" id="mzcap">Tap a muscle to see its sets this week.</p>
+  <div class="mleg"><span>0</span><i class="mgrad"></i><span>10</span><i class="mgrad b"></i><span>20+ sets</span></div>
+  ${low.length&&low.length<10?`<p class="small muted" style="margin:8px 0 0">Under 6 sets this week: ${low.map(m=>nice[m]||m).join(', ')}.</p>`:''}</div>`;
 }
 function weekMuscles(){const ws=weekStart(Date.now()),mus={};for(const w of workouts)if(w.start>=ws)for(const e of w.ex){const m=F[e.n]?F[e.n].m:null;if(m&&m!=='cardio')mus[m]=(mus[m]||0)+e.sets.length}return mus}
 function renderMe(){
@@ -419,6 +425,10 @@ document.addEventListener('click',ev=>{
   if(b.id==='dlbk'){const url=URL.createObjectURL(new Blob([JSON.stringify(workouts)],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='gym-log-backup-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return}
   if(b.id==='dorestore'){restore();return}
 });
+document.addEventListener('click',ev=>{const g=ev.target.closest&&ev.target.closest('.mz');if(!g)return;
+  for(const x of document.querySelectorAll('.mz.sel'))x.classList.remove('sel');const same=g.dataset.mz,n=+g.dataset.n;
+  for(const x of document.querySelectorAll('.mz'))if(x.dataset.mz===same)x.classList.add('sel');
+  const c=$('mzcap');if(c)c.innerHTML=`<b>${esc(same)}</b> · ${n} set${n===1?'':'s'} this week${n<6?' · aim for 10 to 20':n>20?' · plenty':''}`});
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.dataset.f&&S.active){S.active.ex[+t.dataset.e].sets[+t.dataset.s][t.dataset.f]=t.value;persistDraft();return}
