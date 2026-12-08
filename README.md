@@ -1,4 +1,4 @@
-# Gym Log
+# Greggy
 
 Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/gym-log/
 

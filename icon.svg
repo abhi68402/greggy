@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="0" fill="#121417"/><circle cx="256" cy="256" r="200" fill="#d7262e"/><circle cx="256" cy="256" r="150" fill="none" stroke="#0003" stroke-width="22"/><circle cx="256" cy="256" r="72" fill="#c9ced4"/><circle cx="256" cy="256" r="50" fill="#8e959d"/><circle cx="256" cy="256" r="32" fill="#2b2f35"/><text x="256" y="138" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="56" fill="#fff">GYM</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Coach Greg: original cartoon mascot for Greggy -->
+  <rect width="512" height="512" fill="#121417"/>
+  <circle cx="256" cy="270" r="206" fill="#d7262e"/>
+  <!-- shoulders / tracksuit -->
+  <path d="M96 512c10-92 78-142 160-142s150 50 160 142z" fill="#1d2025"/>
+  <path d="M206 378l50 56 50-56" fill="none" stroke="#f4f4f4" stroke-width="14" stroke-linejoin="round"/>
+  <!-- neck -->
+  <rect x="222" y="330" width="68" height="52" rx="18" fill="#e0a477"/>
+  <!-- ears -->
+  <ellipse cx="150" cy="262" rx="22" ry="32" fill="#d8996b"/>
+  <ellipse cx="362" cy="262" rx="22" ry="32" fill="#d8996b"/>
+  <!-- head -->
+  <ellipse cx="256" cy="258" rx="106" ry="114" fill="#e9b084"/>
+  <!-- cap -->
+  <path d="M148 222c0-74 48-120 108-120s108 46 108 120z" fill="#f4f4f4"/>
+  <path d="M148 222h216" stroke="#c9ced4" stroke-width="6"/>
+  <path d="M220 222c40-10 120-8 170 8c10 4 6 18-6 18c-40-2-120-4-164-2z" fill="#d9dde1"/>
+  <text x="256" y="200" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="72" fill="#d7262e">G</text>
+  <!-- brows -->
+  <path d="M196 252l40-6M276 246l40 6" stroke="#4a2e1c" stroke-width="10" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="218" cy="276" r="11" fill="#1d1410"/>
+  <circle cx="294" cy="276" r="11" fill="#1d1410"/>
+  <circle cx="221" cy="272" r="3.5" fill="#fff"/>
+  <circle cx="297" cy="272" r="3.5" fill="#fff"/>
+  <!-- nose -->
+  <path d="M256 284c-6 16-8 24 2 26" fill="none" stroke="#b9774c" stroke-width="7" stroke-linecap="round"/>
+  <!-- grin -->
+  <path d="M210 318c26 30 66 30 92 0z" fill="#5a1f1a"/>
+  <path d="M218 320h76c-6 8-14 12-38 12s-32-4-38-12z" fill="#fff"/>
+  <!-- whistle on cord -->
+  <path d="M222 380c-6 40 20 70 50 76" fill="none" stroke="#f4f4f4" stroke-width="6"/>
+  <rect x="262" y="440" width="58" height="34" rx="12" fill="#c9ced4"/>
+  <rect x="306" y="446" width="26" height="14" rx="4" fill="#8e959d"/>
+  <circle cx="280" cy="457" r="7" fill="#2b2f35"/>
+</svg>

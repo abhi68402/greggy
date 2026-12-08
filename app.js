@@ -39,7 +39,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=17;
+const APPV=18;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -139,7 +139,7 @@ function deloadPanel(){
 }
 function weekText(){
   const now=new Date(),mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
-  const ws=workouts.filter(w=>w.start>=mon.getTime()).sort((a,b)=>a.start-b.start),L=[`Gym Log · week of ${mon.toLocaleDateString(undefined,{day:'numeric',month:'short'})}`];
+  const ws=workouts.filter(w=>w.start>=mon.getTime()).sort((a,b)=>a.start-b.start),L=[`Greggy · week of ${mon.toLocaleDateString(undefined,{day:'numeric',month:'short'})}`];
   L.push(`Workouts: ${ws.length}/${Object.keys(R).length}${ws.length?` (${ws.map(w=>w.name).join(', ')})`:''}`);
   const pr=[];for(const w of ws)for(const e of w.ex)for(const x of e.sets)if(x.pr)pr.push(`${e.n} ${setTxt(e,{kg:x.kg===''||x.kg==null?null:+x.kg,reps:x.reps===''||x.reps==null?null:+x.reps})}`);
   L.push(`New records: ${pr.length?pr.join('; '):'none'}`);
@@ -240,11 +240,11 @@ function renderHistory(){
 }
 function backupHTML(){return `<section class="panel" style="margin-top:20px"><h3>Backup</h3><p class="muted small" style="margin:4px 0 10px">Your workouts, routines, notes and measurements live on this phone. ${(()=>{const l=LS.get('gymlog.lastbk',0);return l?'Last backup: '+dstr(l)+'.':'No backup yet.'})()} Photos are not included.</p><div class="row2"><button class="btn" id="savebk">Save to Drive or Files</button><button class="btn ghost" id="copybk">Copy text</button></div><details><summary>Restore from a backup</summary><label class="btn ghost filebtn">Choose backup file<input type="file" id="rsfile" accept="application/json,.json" hidden></label><textarea id="restore" aria-label="Backup text"></textarea><button class="btn ghost" id="dorestore" style="margin-top:8px">Restore</button> <span class="small" id="rmsg"></span></details></section><p class="small muted" style="text-align:center;margin:4px 0 0">Gym Log version ${APPV}</p>`}
 function fullBackup(){return {app:'gymlog',v:2,at:Date.now(),data:{workouts,eq:EQ,routines:R,notes:NOTES,bw:S.bw,profile:S.profile,settings:SET,meas:MEAS}}}
-const bkName=()=>'gym-log-backup-'+today()+'.json';
+const bkName=()=>'greggy-backup-'+today()+'.json';
 const markBk=()=>{LS.set('gymlog.lastbk',Date.now());LS.set('gymlog.bksnooze',0)};
 async function saveBackup(){
   const txt=JSON.stringify(fullBackup()),file=new File([txt],bkName(),{type:'application/json'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Gym Log backup'});markBk();toast('Backup saved');render();return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Greggy backup'});markBk();toast('Backup saved');render();return}}catch(e){if(e&&e.name==='AbortError')return}
   const url=URL.createObjectURL(file),l=document.createElement('a');l.href=url;l.download=bkName();l.click();setTimeout(()=>URL.revokeObjectURL(url),2000);markBk();toast('Backup downloaded');render();
 }
 function backupNag(){
@@ -486,8 +486,8 @@ async function shareCard(w){
   x.fillStyle='#8b919a';x.font='600 34px Inter';x.fillText('BEST SETS',80,1350);
   w.ex.slice(0,6).forEach((e,i)=>{const Y=1420+i*68,t=topSet(e.t,e.sets);x.fillStyle='#ffffff';x.font='600 40px Inter';let n=e.n;while(x.measureText(n).width>560&&n.length>4)n=n.slice(0,-2);if(n!==e.n)n+='…';x.fillText(n,80,Y);x.textAlign='right';x.font='700 44px Inter';x.fillStyle=e.sets.some(s=>s.pr)?'#f5c542':'#ffffff';x.fillText((e.sets.some(s=>s.pr)?'★ ':'')+(t?setTxt(e,t):''),W-80,Y);x.textAlign='left'});
   const by={};for(const q of workouts){const k=weekStart(q.start);by[k]=(by[k]||0)+1}const ws=weekStart(Date.now());let sk=(by[ws]||0)>=4?1:0;for(let k=weekStart(ws-1),n=0;n<520&&(by[k]||0)>=4;k=weekStart(k-1),n++)sk++;
-  x.fillStyle=col;rr(40,H-170,W-80,120,60);x.fill();x.fillStyle=ink;x.font='700 46px Inter';x.textAlign='center';x.fillText(sk?`${sk}-week streak  ·  GYM LOG`:'GYM LOG',W/2,H-94);x.textAlign='left';
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),file=new File([blob],`gym-log-${w.name.toLowerCase().replace(/\W+/g,'-')}-${today()}.png`,{type:'image/png'});
+  x.fillStyle=col;rr(40,H-170,W-80,120,60);x.fill();x.fillStyle=ink;x.font='700 46px Inter';x.textAlign='center';x.fillText(sk?`${sk}-week streak  ·  GREGGY`:'GREGGY',W/2,H-94);x.textAlign='left';
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),file=new File([blob],`greggy-${w.name.toLowerCase().replace(/\W+/g,'-')}-${today()}.png`,{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:w.name+' workout'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=file.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Card saved');
 }
@@ -704,7 +704,7 @@ document.addEventListener('click',ev=>{
   if(b.id==='dlend'){DL.until=0;DL.last=Date.now();LS.set('gymlog.deload',DL);toast('Back to normal training');render();return}
   if(b.id==='bklater'){LS.set('gymlog.bksnooze',Date.now()+3*864e5);render();return}
   if(b.id==='copybk'){const t=JSON.stringify(fullBackup());navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';markBk()},()=>{$('restore').value=t;$('restore').closest('details').open=true;b.textContent='Copy the text below'});return}
-  if(b.id==='dlbk'){markBk();const url=URL.createObjectURL(new Blob([JSON.stringify(fullBackup())],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='gym-log-backup-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return}
+  if(b.id==='dlbk'){markBk();const url=URL.createObjectURL(new Blob([JSON.stringify(fullBackup())],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='greggy-backup-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return}
   if(b.id==='dorestore'){restore();return}
 });
 document.addEventListener('click',ev=>{const g=ev.target.closest&&ev.target.closest('.mz');if(!g)return;
