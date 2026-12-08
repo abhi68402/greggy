@@ -454,3 +454,6 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .exfoot .addset.narrow{background:none;color:var(--soft);font-weight:500;padding:0 10px}
 .ex .note{font-size:14px;line-height:1.45}
 .wu+.wu{margin-top:-4px}
+.snum{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;padding:6px 8px;margin:-6px -4px;border-radius:8px;text-decoration:underline dotted var(--soft);text-underline-offset:3px}
+.snum.left{color:#f5c542}
+.snum.wide{margin:0;padding:4px 0;text-align:left}
