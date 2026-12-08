@@ -483,3 +483,13 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .fhd{display:flex;align-items:center;gap:8px}.fhd .exname{flex:1;min-width:0;text-align:left}.fhd .exname h2{margin:0}
 .fsets .v .muted{font-weight:500}
 @media(prefers-reduced-motion:reduce){.fcar{transition:none}}
+
+/* v17: rest suggestion, same-as-last, plate ladder, trainer check-in */
+.rsug{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px}
+.same{display:flex;width:100%;justify-content:center;margin:4px 0 2px;min-height:40px}
+.ladder{display:flex;align-items:flex-end;gap:6px;height:150px;padding:4px 0}
+.ladder>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.ladder b{font:700 16px "Barlow Condensed",sans-serif}
+.ladder i{width:100%;max-width:34px;height:var(--h);min-height:6px;border-radius:6px 6px 2px 2px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 70%,transparent) 0 2px,var(--acc) 2px) top/100% calc(100% / var(--k)) repeat-y}
+.ladder span{font-size:10px;color:var(--soft);white-space:nowrap}
+.sendwk{margin-top:12px;width:100%;justify-content:center}
