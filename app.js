@@ -39,7 +39,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=15;
+const APPV=16;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -193,32 +193,8 @@ function renderWorkout(){
   const a=S.active;
   if(!a)return `<div class="empty"><p>No workout running.</p><button class="btn" data-start="${(byDay(new Date().getDay())||['pull'])[0]}">Start today's workout</button></div>`;
   let tot=0,dn=0;for(const e of a.ex)for(const s of e.sets){tot++;if(s.done)dn++}
-  let h=`<div class="wkhead"><div class="row"><h2>${esc(a.name)}${deloadOn()?' <span class="tag">deload</span>':''}${rdLevel()==='low'?' <span class="tag">easy day</span>':rdLevel()==='high'?' <span class="tag">strong day</span>':''}</h2>${navigator.bluetooth?`<button class="hrbtn ${hr.dev?'on':''}" id="${hr.dev?'hrnoop':'hrconn'}">${hr.dev?'<span class="heart">♥</span> <span class="hrv">'+(hr.bpm??'--')+'</span>':'♥ Watch'}</button>`:''}<span class="clock" id="clock">${fmtT((Date.now()-a.start)/1000)}</span><button class="btn" id="finish" style="background:${C[a.col]};color:${isLt(a.col)?'#15171a':'#fff'}">Finish</button></div><div class="pbar" aria-label="${dn} of ${tot} sets done"><i style="width:${tot?dn/tot*100:0}%"></i></div><div class="wkmeta"><span class="small muted">${dn} of ${tot} sets done</span><button class="chip sm" id="focustog">${SET.focus?'List view':'Focus view'}</button></div>${msg?`<p class="msg">${esc(msg)}</p>`:''}</div>`;
-  if(SET.focus){for(const e of a.ex)if(e.goal===undefined)e.goal=goalCalc(e.n,e.t,e.prev);return h+renderFocus(a)+`<button class="btn warn full" id="discard" style="margin-top:24px">${armDiscard?'Tap again to discard this workout':'Discard workout'}</button>`}
-  a.ex.forEach((e,ei)=>{
-    if(e.goal===undefined)e.goal=goalCalc(e.n,e.t,e.prev);
-    const g=e.goal,kgHead=e.t==='w'?(e.u==='pin'?'plates':'kg'):e.t==='bw'?'+kg':'',allDone=e.sets.length&&e.sets.every(s=>s.done);
-    const wu=warmup(e.n,g),pl=BAR.includes(e.n)&&e.u!=='pin'&&g&&g.kg?plates(g.kg):'';
-    h+=`<section class="ex ${allDone?'alldone':''}" id="ex-${ei}"><div class="hd"><button class="exname" data-prog="${esc(e.n)}"><h3>${esc(e.n)}</h3></button>${V[e.n]||F[e.n]?`<button class="formbtn" data-form="${esc(e.n)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Form</button>`:''}<button class="iconbtn" data-swap="${ei}" aria-label="More options for ${esc(e.n)}" aria-expanded="${S.swap===ei}">⋯</button></div>`;
-    if(S.swap===ei&&e.t==='w')h+=`<div class="eqbox"><div class="eqset"><span class="eql">Load</span><button class="chip ${e.u!=='pin'?'on':''}" data-eqm="${ei}|kg">kg</button><button class="chip ${e.u==='pin'?'on':''}" data-eqm="${ei}|pin">Plate count 1, 2, 3…</button></div>${e.u==='pin'?'<p class="small muted" style="margin:4px 0 0">For machines with worn labels: count plates from the top. Goals go up one plate at a time.</p>':`<div class="eqset"><span class="eql">Jump</span>${[1,2,2.5,5].map(x=>`<button class="chip ${stepOf(e.n)===x?'on':''}" data-eqs="${ei}|${x}">+${x}</button>`).join('')}<span class="small muted">kg</span></div>`}</div>`;
-    if(S.swap===ei)h+=`<div class="swaps">${ALT[e.n]?`<span class="small muted">Machine busy? Swap for</span>${ALT[e.n].map(x=>`<button class="chip" data-swapto="${ei}|${esc(x)}">${esc(x)}</button>`).join('')}`:''}<button class="chip" data-noteed="${ei}">${NOTES[e.n]?'Edit note':'Add a note'}</button><button class="chip danger" data-rmex="${ei}">Remove exercise</button></div>`;
-    if(S.noteEd===ei)h+=`<div class="mynote ed"><input id="noteinp" type="text" maxlength="140" value="${esc(NOTES[e.n]||'')}" placeholder="e.g. Seat 4, pin 7, close grip" aria-label="Note for ${esc(e.n)}"><button class="btn ghost" data-notesave="${ei}">Save</button></div>`;
-    else if(NOTES[e.n])h+=`<button class="mynote" data-noteed="${ei}" aria-label="Edit note"><b>Your note</b><span>${esc(NOTES[e.n])}</span></button>`;
-    if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;
-    if(g)h+=`<div class="goal"><span>Goal today</span><b>${esc(goalTxt(e.t,g))}</b><span class="muted">${esc(g.why)}</span></div>`;
-    if(wu)h+=`<div class="wu"><span class="wul">Warm-up</span>${wu.split(' · ').map(x=>`<span class="wuc">${x}</span>`).join('<span class="wua">›</span>')}</div>`;
-    if(pl)h+=`<div class="wu"><span class="wul">Plates each side</span><span class="wuc">${pl}</span></div>`;
-    if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. Lower the weight slowly and make the last rep true failure.</p>`;
-    h+=`<table class="sets"><thead><tr><th>Set</th><th>Last</th>${kgHead?`<th>${e.t==='w'?`<button class="unitbtn" data-eqm="${ei}|${e.u==='pin'?'kg':'pin'}" aria-label="Weight unit: ${kgHead}. Tap to switch to ${e.u==='pin'?'kg':'plate count'}.">${kgHead} ⇄</button>`:kgHead}</th>`:''}<th>${unit(e.t)}</th><th></th></tr></thead><tbody>`;
-    e.sets.forEach((s,si)=>{
-      const pk=g&&g.kg!=null?g.kg:(e.prev[si]?.kg??''),pr=g&&si===0?g.reps:(e.prev[si]?.reps??'');
-      h+=`<tr class="${s.done?'done':''}"><td class="n">${s.done&&(e.t==='w'||e.t==='bw')?`<button class="snum ${s.f==='r'?'left':''}" data-rl="${ei}-${si}" aria-label="Set ${si+1}: ${s.f==='r'?'stopped with reps left':'to failure'}. Tap to change.">${si+1}</button>`:si+1}${s.pr?'<span class="prb">PR</span>':''}${s.f==='r'?'<span class="fb r" title="Stopped with reps left">+2</span>':''}</td><td class="prev">${prevTxt(e.prev[si],e.t)}</td>${kgHead?`<td class="w"><input id="kg-${ei}-${si}" type="number" inputmode="${e.u==='pin'?'numeric':'decimal'}" step="${e.u==='pin'?1:0.5}" value="${esc(s.kg)}" placeholder="${esc(pk)}" data-f="kg" data-e="${ei}" data-s="${si}" aria-label="Weight, set ${si+1}"></td>`:''}<td class="w"><input id="rp-${ei}-${si}" type="number" inputmode="numeric" value="${esc(s.reps)}" placeholder="${esc(pr)}" data-f="reps" data-e="${ei}" data-s="${si}" aria-label="${unit(e.t)}, set ${si+1}"></td><td><button class="chk" data-chk="${ei}-${si}" aria-label="Mark set ${si+1} done" aria-pressed="${s.done}">✓</button></td></tr>`;
-      if(S.askF===ei+'-'+si)h+=`<tr class="askf"><td colspan="6"><span>Real failure on that set?</span><button class="chip" data-ef="${ei}-${si}-f">Yes, failure</button><button class="chip" data-ef="${ei}-${si}-r">Had 1–2 left</button></td></tr>`;
-    });
-    h+=`</tbody></table><div class="exfoot"><button class="addset" data-add="${ei}">+ Add set</button>${e.sets.length>1?`<button class="addset narrow" data-rmset="${ei}">Remove last</button>`:''}</div></section>`;
-  });
-  h+=`<div class="addex"><input id="newex" type="text" list="exlist" placeholder="Add an exercise" aria-label="New exercise name"><datalist id="exlist">${Object.keys(TYPE).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn ghost" id="addex">Add</button></div><button class="btn warn full" id="discard">${armDiscard?'Tap again to discard this workout':'Discard workout'}</button>`;
-  return h;
+  let h=`<div class="wkhead"><div class="row"><h2>${esc(a.name)}${deloadOn()?' <span class="tag">deload</span>':''}${rdLevel()==='low'?' <span class="tag">easy day</span>':rdLevel()==='high'?' <span class="tag">strong day</span>':''}</h2>${navigator.bluetooth?`<button class="hrbtn ${hr.dev?'on':''}" id="${hr.dev?'hrnoop':'hrconn'}">${hr.dev?'<span class="heart">♥</span> <span class="hrv">'+(hr.bpm??'--')+'</span>':'♥ Watch'}</button>`:''}<span class="clock" id="clock">${fmtT((Date.now()-a.start)/1000)}</span><button class="btn" id="finish" style="background:${C[a.col]};color:${isLt(a.col)?'#15171a':'#fff'}">Finish</button></div><div class="pbar" aria-label="${dn} of ${tot} sets done"><i style="width:${tot?dn/tot*100:0}%"></i></div><div class="wkmeta"><span class="small muted">${dn} of ${tot} sets done</span></div>${msg?`<p class="msg">${esc(msg)}</p>`:''}</div>`;
+  return h+renderFocus(a)+`<div class="addex"><input id="newex" type="text" list="exlist" placeholder="Add an exercise" aria-label="New exercise name"><datalist id="exlist">${Object.keys(TYPE).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn ghost" id="addex">Add</button></div><button class="btn warn full" id="discard">${armDiscard?'Tap again to discard this workout':'Discard workout'}</button>`;
 }
 function exerciseNames(){const s=new Set(Object.keys(TYPE));for(const w of workouts)for(const e of w.ex)s.add(e.n);return [...s]}
 function bestOf(n){const t=(TYPE[n]||sessions(n)[0]?.e||{}).t||'w',ss=sessions(n).filter(x=>topSet(t,x.e.sets));if(!ss.length)return null;const tops=ss.map(x=>topSet(t,x.e.sets));const b=tops.reduce((a,x)=>score(t,x)>score(t,a)?x:a,tops[0]);return {t,ss,b,vals:tops.slice().reverse().map(x=>score(t,x))}}
@@ -321,10 +297,12 @@ function renderSummary(w){
 /* ---------- render ---------- */
 function render(){
   const app=$('app');
+  {const c=$('fcar');if(c&&S.active&&S.view==='workout'&&Date.now()-(S._carT||0)>800){const i=Math.round(c.scrollLeft/carW(c));if(i>=0&&i<S.active.ex.length)S.fi=i}}
   app.innerHTML=S.view==='week'?renderWeek():S.view==='workout'?renderWorkout():S.view==='summary'&&S.sumW?renderSummary(S.sumW):S.view==='progress'?(S.ptab==='history'?renderHistory():renderProgress()):S.view==='preview'?renderPreview(S.pv):S.view==='me'?renderMe():S.view==='edit'?renderEdit(S.ed):S.view==='body'?renderBody():S.view==='ready'?renderReady():S.view==='report'?renderReport(S.rm):renderHistory();
   const tabOf={week:'week',preview:'week',summary:'week',workout:'workout',progress:'progress',history:'progress',me:'me',edit:'me',body:'me',ready:'workout',report:'progress'}[S.view];for(const b of document.querySelectorAll('nav.bnav button'))b.setAttribute('aria-current',b.dataset.v===tabOf?'page':'false');document.body.dataset.tab=tabOf;document.body.dataset.view=S.view;renderMini();
   const ac=S.view==='preview'&&R[S.pv]?R[S.pv].col:S.active?S.active.col:S.view==='summary'&&S.sumW?S.sumW.col:'red';document.documentElement.style.setProperty('--acc',HEX[ac]);document.documentElement.style.setProperty('--acc-ink',isLt(ac)?'#15171a':'#fff');
   countUp();renderRest();
+  if(S.view==='workout')carSync();
   if(S.view==='body')fillPhotos();
   if(S.view==='summary'&&S._celebrate){S._celebrate=false;confetti()}
 }
@@ -508,26 +486,44 @@ function renderReady(){
 function stepper(f,label,v,ei,si,st){return `<div class="stepper"><span class="small muted">${label}</span><div><button class="stp" data-step="${ei}|${si}|${f}|${-st}" aria-label="Less ${label}">−</button><input type="number" inputmode="decimal" value="${esc(v)}" data-f="${f}" data-e="${ei}" data-s="${si}" aria-label="${label}"><button class="stp" data-step="${ei}|${si}|${f}|${st}" aria-label="More ${label}">+</button></div></div>`}
 const phVal=(e,si,f)=>{const g=e.goal;if(f==='kg')return g&&g.kg!=null?g.kg:(e.prev[si]?.kg??'');return g&&si===0?g.reps:(e.prev[si]?.reps??'')};
 function renderFocus(a){
-  const n=a.ex.length;if(!n)return '<div class="empty">No exercises left.</div>';
+  const n=a.ex.length;if(!n)return '<div class="empty">No exercises left. Add one below.</div>';
   if(S.fi==null||S.fi>=n){S.fi=a.ex.findIndex(e=>e.sets.some(s=>!s.done));if(S.fi<0)S.fi=n-1}
-  const ei=S.fi,e=a.ex[ei],g=e.goal,si=e.sets.findIndex(s=>!s.done);
-  let h=`<section class="focus" id="focus"><div class="fnav"><button class="iconbtn" data-fi="${ei-1}" ${ei?'':'disabled'} aria-label="Previous exercise">‹</button><span class="small muted">Exercise ${ei+1} of ${n}</span><button class="iconbtn" data-fi="${ei+1}" ${ei<n-1?'':'disabled'} aria-label="Next exercise">›</button></div>
-  <div class="fhd"><h2>${esc(e.n)}</h2>${V[e.n]||F[e.n]?`<button class="formbtn" data-form="${esc(e.n)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Form</button>`:''}</div>`;
+  for(const e of a.ex)if(e.goal===undefined)e.goal=goalCalc(e.n,e.t,e.prev);
+  return `<div class="fdots" role="tablist">${a.ex.map((x,i)=>`<button class="fdot ${i===S.fi?'on':''} ${x.sets.length&&x.sets.every(q=>q.done)?'done':''}" data-fi="${i}" aria-label="Go to ${esc(x.n)}"></button>`).join('')}</div>
+  <div class="fcar" id="fcar">${a.ex.map((e,ei)=>fslide(a,ei)).join('')}</div>`;
+}
+function fslide(a,ei){
+  const n=a.ex.length,e=a.ex[ei],g=e.goal,si=e.sets.findIndex(s=>!s.done);
+  const wu=warmup(e.n,g),pl=BAR.includes(e.n)&&e.u!=='pin'&&g&&g.kg?plates(g.kg):'';
+  let h=`<section class="fslide focus" data-slide="${ei}" aria-label="Exercise ${ei+1} of ${n}"><div class="fnav"><button class="iconbtn" data-fi="${ei-1}" ${ei?'':'disabled'} aria-label="Previous exercise">‹</button><span class="small muted">Exercise ${ei+1} of ${n}</span><button class="iconbtn" data-fi="${ei+1}" ${ei<n-1?'':'disabled'} aria-label="Next exercise">›</button></div>
+  <div class="fhd"><button class="exname" data-prog="${esc(e.n)}"><h2>${esc(e.n)}</h2></button>${V[e.n]||F[e.n]?`<button class="formbtn" data-form="${esc(e.n)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Form</button>`:''}<button class="iconbtn" data-swap="${ei}" aria-label="More options for ${esc(e.n)}" aria-expanded="${S.swap===ei}">⋯</button></div>`;
+  if(S.swap===ei&&e.t==='w'&&e.u!=='pin')h+=`<div class="eqbox"><div class="eqset"><span class="eql">Jump</span>${[1,2,2.5,5].map(x=>`<button class="chip ${stepOf(e.n)===x?'on':''}" data-eqs="${ei}|${x}">+${x}</button>`).join('')}<span class="small muted">kg</span></div></div>`;
+  if(S.swap===ei)h+=`<div class="swaps">${ALT[e.n]?`<span class="small muted">Machine busy? Swap for</span>${ALT[e.n].map(x=>`<button class="chip" data-swapto="${ei}|${esc(x)}">${esc(x)}</button>`).join('')}`:''}<button class="chip" data-noteed="${ei}">${NOTES[e.n]?'Edit note':'Add a note'}</button><button class="chip danger" data-rmex="${ei}">Remove exercise</button></div>`;
+  if(S.noteEd===ei)h+=`<div class="mynote ed"><input id="noteinp" type="text" maxlength="140" value="${esc(NOTES[e.n]||'')}" placeholder="e.g. Seat 4, pin 7, close grip" aria-label="Note for ${esc(e.n)}"><button class="btn ghost" data-notesave="${ei}">Save</button></div>`;
+  else if(NOTES[e.n])h+=`<button class="mynote" data-noteed="${ei}" aria-label="Edit note"><b>Your note</b><span>${esc(NOTES[e.n])}</span></button>`;
+  if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;
   if(e.t==='w'){const pin=e.u==='pin';h+=`<div class="funit" role="group" aria-label="Weight unit"><span class="small muted">Log in</span><button class="chip sm ${pin?'':'on'}" ${pin?`data-eqm="${ei}|kg"`:''} aria-pressed="${!pin}">kg</button><button class="chip sm ${pin?'on':''}" ${pin?'':`data-eqm="${ei}|pin"`} aria-pressed="${pin}">Plates 1, 2, 3…</button></div>`}
-  if(NOTES[e.n])h+=`<div class="mynote"><b>Your note</b><span>${esc(NOTES[e.n])}</span></div>`;
   if(g)h+=`<div class="goal"><span>Goal today</span><b>${esc(goalTxt(e.t,g))}</b><span class="muted">${esc(g.why)}</span></div>`;
-  h+=`<ol class="fsets">${e.sets.map((x,i)=>`<li class="${x.done?'done':''} ${i===si?'cur':''}">${x.done&&(e.t==='w'||e.t==='bw')?`<button class="snum wide ${x.f==='r'?'left':''}" data-rl="${ei}-${i}">Set ${i+1}</button>`:`<span>Set ${i+1}</span>`}<span class="v">${x.done?esc(setTxt(e,{kg:x.kg===''?null:+x.kg,reps:x.reps===''?null:+x.reps})):i===si?'now':'·'}</span><span>${x.pr?'<span class="prb">PR</span>':''}${x.f==='r'?'<span class="fb r">+2</span>':''}</span>${x.done?`<button class="chip sm" data-chk="${ei}-${i}">Undo</button>`:'<span></span>'}</li>`).join('')}</ol>`;
+  if(wu)h+=`<div class="wu"><span class="wul">Warm-up</span>${wu.split(' · ').map(x=>`<span class="wuc">${x}</span>`).join('<span class="wua">›</span>')}</div>`;
+  if(pl)h+=`<div class="wu"><span class="wul">Plates each side</span><span class="wuc">${pl}</span></div>`;
+  if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. Lower the weight slowly and make the last rep true failure.</p>`;
+  h+=`<ol class="fsets">${e.sets.map((x,i)=>`<li class="${x.done?'done':''} ${i===si?'cur':''}">${x.done&&(e.t==='w'||e.t==='bw')?`<button class="snum wide ${x.f==='r'?'left':''}" data-rl="${ei}-${i}">Set ${i+1}</button>`:`<span>Set ${i+1}</span>`}<span class="v">${x.done?esc(setTxt(e,{kg:x.kg===''?null:+x.kg,reps:x.reps===''?null:+x.reps})):i===si?'now':(prevTxt(e.prev[i],e.t)!=='–'?`<span class="muted">last ${esc(prevTxt(e.prev[i],e.t))}</span>`:'·')}</span><span>${x.pr?'<span class="prb">PR</span>':''}${x.f==='r'?'<span class="fb r">+2</span>':''}</span>${x.done?`<button class="chip sm" data-chk="${ei}-${i}">Undo</button>`:'<span></span>'}</li>`).join('')}</ol>`;
   if(S.askF&&S.askF.split('-')[0]==String(ei)){const ai=+S.askF.split('-')[1];h+=`<div class="fask"><span>Real failure on set ${ai+1}?</span><div class="row2"><button class="btn ghost" data-ef="${ei}-${ai}-f">Yes, failure</button><button class="btn ghost" data-ef="${ei}-${ai}-r">Had 1–2 left</button></div></div>`}
   if(si>=0){const x=e.sets[si];
     if(e.t==='w'||e.t==='bw')h+=stepper('kg',e.t==='bw'?'Added weight (kg)':e.u==='pin'?'Plates':'Weight (kg)',x.kg!==''?x.kg:phVal(e,si,'kg'),ei,si,e.t==='w'?stepOf(e.n):2.5);
     h+=stepper('reps',e.t==='time'?'Seconds':e.t==='steps'?'Steps':'Reps',x.reps!==''?x.reps:phVal(e,si,'reps'),ei,si,e.t==='time'?5:e.t==='steps'?500:1);
     h+=`<button class="btn full fdone" data-chk="${ei}-${si}">✓ Done · set ${si+1} of ${e.sets.length}</button>`}
-  else h+=`<p class="fall">All sets done on ${esc(e.n)}.</p>${ei<n-1?`<button class="btn full fdone" data-fi="${ei+1}">Next: ${esc(a.ex[ei+1].n)} ›</button>`:'<button class="btn full fdone" id="finish2">Finish workout</button>'}<button class="addset" data-add="${ei}">+ Add another set</button>`;
-  h+=`<div class="fdots">${a.ex.map((x,i)=>`<button class="fdot ${i===ei?'on':''} ${x.sets.length&&x.sets.every(q=>q.done)?'done':''}" data-fi="${i}" aria-label="Go to ${esc(x.n)}"></button>`).join('')}</div></section>`;
+  else h+=`<p class="fall">All sets done on ${esc(e.n)}.</p>${ei<n-1?`<button class="btn full fdone" data-fi="${ei+1}">Next: ${esc(a.ex[ei+1].n)} ›</button>`:'<button class="btn full fdone" id="finish2">Finish workout</button>'}`;
+  h+=`<div class="exfoot"><button class="addset" data-add="${ei}">+ Add set</button>${e.sets.length>1?`<button class="addset narrow" data-rmset="${ei}">Remove last</button>`:''}</div></section>`;
   return h;
 }
-{let sx=null,sy=null;document.addEventListener('touchstart',ev=>{const f=ev.target.closest&&ev.target.closest('#focus');if(!f||ev.target.closest('input,button'))return sx=null;sx=ev.touches[0].clientX;sy=ev.touches[0].clientY},{passive:true});
- document.addEventListener('touchend',ev=>{if(sx==null||!S.active)return;const dx=ev.changedTouches[0].clientX-sx,dy=ev.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;const n=S.active.ex.length,ni=S.fi+(dx<0?1:-1);if(ni>=0&&ni<n){S.fi=ni;S.askF=null;vib(8);render()}},{passive:true})}
+/* carousel: native scroll-snap, finger-driven; keep S.fi in sync without re-rendering */
+function carW(c){return c.clientWidth||1}
+function carSync(){const c=$('fcar');if(!c)return;c.scrollLeft=S.fi*carW(c);carDots()}
+function carDots(){document.querySelectorAll('.fdots .fdot').forEach((d,i)=>d.classList.toggle('on',i===S.fi));const c=$('fcar');if(c)c.style.height=(c.children[S.fi]?.offsetHeight||0)+'px'}
+function carGo(i,smooth){const c=$('fcar');if(!c||!S.active)return;i=Math.max(0,Math.min(S.active.ex.length-1,i));S.fi=i;S.askF=null;S._carT=Date.now();c.scrollTo({left:i*carW(c),behavior:smooth&&!reduced?'smooth':'auto'});carDots();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
+document.addEventListener('scroll',ev=>{const c=ev.target;if(!c||c.id!=='fcar'||!S.active)return;const i=Math.round(c.scrollLeft/carW(c));if(i!==S.fi&&i>=0&&i<S.active.ex.length){S.fi=i;S.askF=null;S.swap=null;vib(6);carDots()}},{capture:true,passive:true});
+addEventListener('resize',()=>{if($('fcar'))carSync()});
 
 /* ---------- weight goal ---------- */
 function wTrend(){const now=Date.now(),pts=S.bw.map(x=>({t:new Date(x.d+'T12:00').getTime(),kg:x.kg})).filter(p=>now-p.t<=28*864e5);
@@ -636,7 +632,6 @@ document.addEventListener('click',ev=>{
         if(sc>best+0.001&&sc>today+0.001){s.pr=true;setTimeout(()=>{toast('New record: '+setTxt(e,cur)+' on '+e.n);confetti()},60)}}}
     if(s.done&&e.rest){S.rest={end:Date.now()+e.rest*1000,total:e.rest};LS.set('gymlog.rest',S.rest);try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(x){}}
     persistDraft();render();
-    if(s.done&&e.sets.every(x=>x.done)){const nx=$('ex-'+(ei+1));if(nx)setTimeout(()=>nx.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'}),250)}
     return}
   if(d.add&&a){const e=a.ex[+d.add],l=e.sets[e.sets.length-1];e.sets.push({kg:l?l.kg:'',reps:l?l.reps:'',done:false});persistDraft();render();return}
   if(d.rmset&&a){a.ex[+d.rmset].sets.pop();persistDraft();render();return}
@@ -649,7 +644,7 @@ document.addEventListener('click',ev=>{
   if(d.noteed!=null&&a){S.noteEd=+d.noteed;S.swap=null;render();const n=$('noteinp');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(d.notesave!=null&&a){const n=a.ex[+d.notesave].n,v=$('noteinp').value.trim();if(v)NOTES[n]=v;else delete NOTES[n];LS.set('gymlog.notes',NOTES);S.noteEd=null;render();toast(v?'Note saved for next time':'Note removed');return}
   if(d.swapto&&a){const [i,n]=d.swapto.split('|'),tp=TYPE[n]||{t:'w',rest:90,sets:[[null,null],[null,null]]};a.ex[+i]=exState(n,tp.t,tp.rest,tp.note||'',tp.sets);S.swap=null;persistDraft();render();toast('Swapped to '+n);return}
-  if(b.id==='addex'&&a){const v=$('newex').value.trim();if(!v)return;const tp=TYPE[v]||{t:'w',rest:90,sets:[[null,null],[null,null]]};a.ex.push(exState(v,tp.t,tp.rest,tp.note||'',tp.sets));persistDraft();render();return}
+  if(b.id==='addex'&&a){const v=$('newex').value.trim();if(!v)return;const tp=TYPE[v]||{t:'w',rest:90,sets:[[null,null],[null,null]]};a.ex.push(exState(v,tp.t,tp.rest,tp.note||'',tp.sets));S.fi=a.ex.length-1;persistDraft();render();window.scrollTo({top:0,behavior:'smooth'});return}
   if(b.id==='finish'&&a){finish();return}
   if(b.id==='discard'&&a){if(!armDiscard){armDiscard=true;render();return}armDiscard=false;S.active=null;S.rest=null;msg='';LS.set('gymlog.active',null);LS.set('gymlog.rest',null);keepAwake(false);go('week');return}
   if(d.del){if(armDel!==d.del){armDel=d.del;render();return}armDel=null;workouts=workouts.filter(w=>w.id!==d.del);LS.set('gymlog.workouts',workouts);render();return}
@@ -660,9 +655,8 @@ document.addEventListener('click',ev=>{
   if(d.rpt){S.rm=d.rpt;if(d.rpt===prevMonth())LS.set('gymlog.rptseen',d.rpt);go('report');return}
   if(d.rq){const [k,v]=d.rq.split('|');S.rq[k]=+v;vib(8);render();return}
   if(b.id==='rqgo'||b.id==='rqskip'){RD[today()]=b.id==='rqskip'?{skip:1}:{...S.rq};const ks=Object.keys(RD).sort();if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete RD[k];LS.set('gymlog.ready',RD);start(S.rdFor);return}
-  if(b.id==='focustog'){SET.focus=!SET.focus;LS.set('gymlog.settings',SET);S.fi=null;render();window.scrollTo(0,0);return}
   if(b.id==='finish2'&&S.active){finish();return}
-  if(d.fi!=null&&S.active){S.fi=Math.max(0,Math.min(S.active.ex.length-1,+d.fi));S.askF=null;render();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});return}
+  if(d.fi!=null&&S.active){carGo(+d.fi,true);const c=$('fcar');if(c&&c.getBoundingClientRect().top<0)window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});return}
   if(d.step&&S.active){const [ei,si,f,st]=d.step.split('|'),e=S.active.ex[+ei],x=e.sets[+si];const cur=x[f]!==''?+x[f]:(+phVal(e,+si,f)||0);x[f]=String(Math.max(0,Math.round((cur+ +st)*100)/100));vib(6);persistDraft();render();return}
   if(d.wg){S.profile.goal=d.wg;LS.set('gymlog.profile',S.profile);render();return}
   if(b.id==='sharecard'&&S.sumW){b.disabled=true;shareCard(S.sumW).finally(()=>{b.disabled=false});return}

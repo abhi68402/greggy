@@ -474,3 +474,12 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .unitbtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:3px 9px;font:700 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
 .funit{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+
+/* v16: focus carousel is the only workout view */
+.fcar{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;transition:height .25s ease}
+.fcar::-webkit-scrollbar{display:none}
+.fslide{flex:0 0 100%;box-sizing:border-box;padding:0 16px 8px;scroll-snap-align:start;scroll-snap-stop:always;animation:none;min-width:0}
+.fdots{margin:0 0 8px}
+.fhd{display:flex;align-items:center;gap:8px}.fhd .exname{flex:1;min-width:0;text-align:left}.fhd .exname h2{margin:0}
+.fsets .v .muted{font-weight:500}
+@media(prefers-reduced-motion:reduce){.fcar{transition:none}}
