@@ -241,7 +241,9 @@ body{padding-bottom:calc(var(--nav) + 120px + env(safe-area-inset-bottom,0px))}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:12;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .bnav button{border:0;background:none;color:var(--soft);height:var(--nav);display:grid;place-items:center;align-content:center;gap:2px;font:600 12px Inter,sans-serif;position:relative}
 .bnav button[aria-current=page]{color:var(--ink)}
-.bnav button[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+.bnav button svg{position:relative;z-index:1}
+.bnav button[aria-current=page]::before{content:"";position:absolute;top:8px;left:50%;width:58px;height:30px;transform:translateX(-50%);border-radius:99px;background:color-mix(in srgb,var(--acc) 30%,transparent);animation:pill .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes pill{from{width:20px;opacity:0}}
 .bnav button[aria-current=page] svg{transform:translateY(-1px)}
 @media(min-width:800px){.bnav{left:50%;right:auto;transform:translateX(-50%);width:520px;bottom:14px;border:1px solid var(--line);border-radius:20px;padding-bottom:0;box-shadow:0 8px 30px #0003}}
 .rest{bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px))}
@@ -287,7 +289,17 @@ body{padding-bottom:calc(var(--nav) + 120px + env(safe-area-inset-bottom,0px))}
 select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
 .pvbar{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 header.top{padding-bottom:4px}
-body:not([data-tab=week]) header.top h1{display:none}
-body:not([data-tab=week]) header.top{padding:8px 0 0;min-height:0}
+body:not([data-view=week]) header.top h1{display:none}
+body:not([data-view=week]) header.top{padding:8px 0 0;min-height:0}
 body:not([data-tab=week]) #install{display:none}
 .panel .btn.ghost{background:var(--bg);border:1.5px solid var(--line)}
+
+/* v5 fixes */
+@media(display-mode:standalone){#install{display:none!important}}
+.exfoot .addset{width:auto;flex:1 1 0;min-width:0}.exfoot .addset.narrow{flex:0 0 auto}
+.chk{color:var(--line)}
+.calc>div:first-child{grid-column:1/-1}
+.calc .row2{flex-wrap:nowrap}.calc .row2 input{min-width:0}.calc .row2 .btn{flex:0 0 auto;min-width:88px}
+.dayinfo{position:relative;padding-right:18px}
+.dayinfo::after{content:"›";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:22px;color:var(--soft)}
+.day b{line-height:1.3}
