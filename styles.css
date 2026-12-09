@@ -526,3 +526,113 @@ tr.askf .chip{min-height:34px;padding:0 10px;font-size:13px;margin:2px 4px 0 0;a
 .cday.has{background:var(--c);color:var(--ci)}.cday.td{outline:2px solid var(--ink);outline-offset:-2px}.cday.sel{box-shadow:0 0 0 3px var(--ink)}
 .cdet{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.cdet ul{list-style:none;padding:0;margin:6px 0 0}.cdet li{display:grid;gap:0;padding:4px 0}
 .cacts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+
+/* =====================================================================
+   v20 design layer. Component patterns ported to plain CSS from
+   Magic UI (MIT, magicui.design): Border Beam, Shine Border, Shimmer Button,
+   Animated Circular Progress Bar, Number Ticker, Magic Card, Blur Fade,
+   Animated List, Bento Grid, Ripple Button; Animated Shiny Text (Magic UI /
+   Eldora UI); sliding tab indicator (UI Layout).
+   ===================================================================== */
+:root{--bg:light-dark(#f6f7f9,#0b0c0f);--card:light-dark(#ffffff,#141619);--card2:light-dark(#f1f3f5,#1b1e23);--line:light-dark(#e4e7eb,rgba(255,255,255,.075));--line2:light-dark(#d5d9de,rgba(255,255,255,.13));--soft:light-dark(#5d646c,#9aa1a9);--hl:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.05));--shadow:light-dark(0 1px 2px rgba(16,24,40,.05),0 1px 0 rgba(0,0,0,.4));--r:20px}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:340px;z-index:-1;pointer-events:none;background:radial-gradient(70% 100% at 50% -20%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%);transition:background .6s}
+header.top{gap:10px}
+header.top .logo{border-radius:50%;box-shadow:0 0 0 2px var(--line2),0 6px 18px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+header.top h1{flex:1;font-size:32px;letter-spacing:.01em}
+
+/* surfaces: hairline border, top highlight, spotlight that follows the finger (Magic Card) */
+.panel,.figs>div,.bt,.cprog,.plist button{position:relative;isolation:isolate;background:var(--card);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hl),var(--shadow)}
+.panel{border-radius:var(--r)}
+.panel::before,.figs>div::before,.bt::before,.cprog::before,.plist button::before,.today::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .35s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%)}
+.panel:hover::before,.panel:active::before,.figs>div:hover::before,.bt:hover::before,.bt:active::before,.cprog:hover::before,.cprog:active::before,.plist button:hover::before,.plist button:active::before,.today:hover::before,.today:active::before{opacity:1}
+.streak .sk>div,.figs div .figs div{background:var(--card2);border:1px solid var(--line)}
+.plist button{border-radius:16px}
+
+/* today card: plate colour with depth + Border Beam */
+.today{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.24),transparent 55%),radial-gradient(80% 60% at 0% 100%,rgba(0,0,0,.22),transparent 70%),var(--plate,var(--acc));border-radius:24px;box-shadow:0 18px 40px -22px var(--plate,var(--acc)),inset 0 1px 0 rgba(255,255,255,.25)}
+.today::before{background:radial-gradient(260px circle at var(--mx,70%) var(--my,0),rgba(255,255,255,.22),transparent 70%)}
+.today .k{text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:600;opacity:.85}
+.today h2{font-size:46px}
+.today ul li{opacity:.92}
+.beam::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:2;background:conic-gradient(from var(--ang),transparent 0 62%,rgba(255,255,255,.0) 64%,rgba(255,255,255,.95) 78%,color-mix(in srgb,var(--acc) 60%,#fff) 86%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 6s linear infinite}
+.today.lt.beam::after{background:conic-gradient(from var(--ang),transparent 0 62%,rgba(0,0,0,.6) 80%,transparent 92%)}
+.cteaser.beam::after{background:conic-gradient(from var(--ang),transparent 0 60%,var(--acc) 78%,#f5c542 86%,transparent 94%)}
+.cteaser{border-color:transparent}
+@keyframes beam{to{--ang:360deg}}
+
+/* buttons: depth, press, Shimmer Button, Ripple */
+.btn,.chip,.stp,.cday,.fdot{position:relative;overflow:hidden;isolation:isolate}
+.btn{border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px -12px color-mix(in srgb,var(--acc) 85%,transparent);transition:transform .15s cubic-bezier(.3,1.4,.5,1),box-shadow .2s,filter .2s}
+.btn:active,.chip:active,.stp:active{transform:scale(.965)}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hl)}
+.btn.warn{box-shadow:none}
+.today .btn{box-shadow:0 10px 24px -12px rgba(0,0,0,.55),inset 0 -2px 0 rgba(0,0,0,.08)}
+.today .btn.onacc{box-shadow:none;backdrop-filter:blur(6px)}
+.shim::after{content:"";position:absolute;inset:-2px;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:shim 3.2s cubic-bezier(.6,0,.2,1) infinite}
+.today .shim::after{background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--plate,var(--acc)) 30%,transparent) 50%,transparent 65%)}
+@keyframes shim{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.rip{position:absolute;border-radius:50%;pointer-events:none;z-index:0;background:currentColor;opacity:.22;transform:scale(0);animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.chip{background:var(--card2);border:1px solid var(--line);transition:transform .15s cubic-bezier(.3,1.4,.5,1),background .2s,border-color .2s}
+.chip.on{box-shadow:0 6px 16px -10px var(--ink)}
+.stp{background:var(--card2);border:1px solid var(--line)}
+input[type=number],input[type=text],input:not([type]),textarea,select{background:var(--card2);border:1px solid var(--line2);transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent);outline:none}
+
+/* Animated Circular Progress Bar */
+.ring{--sz:64px;position:relative;display:inline-grid;place-items:center;width:var(--sz);height:var(--sz)}
+.ring svg{position:absolute;inset:0}
+.ring circle{fill:none;stroke-width:6;stroke-linecap:round}
+.ring .rtrack{stroke:color-mix(in srgb,var(--ink) 10%,transparent)}
+.ring .rval{stroke:var(--acc);transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 60%,transparent))}
+.ring>b{position:relative;color:var(--ink);font:700 22px/1 "Barlow Condensed",sans-serif}
+.ring>b i{font-style:normal;font-size:13px;color:var(--soft)}
+.streak .sk>.skring{display:grid;justify-items:start;gap:4px}
+.streak .skring .ring{--sz:56px;margin-top:-2px}
+
+/* sliding indicators (UI Layout tabs) */
+.bnav{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border-top:1px solid var(--line)}
+.bnav button[aria-current=page]::before{display:none}
+.navpill{position:absolute;top:8px;left:0;width:58px;height:30px;border-radius:99px;background:color-mix(in srgb,var(--acc) 28%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent),0 0 18px -4px color-mix(in srgb,var(--acc) 70%,transparent);transition:transform .45s cubic-bezier(.3,1.35,.45,1),opacity .2s,background .4s;pointer-events:none;z-index:0}
+.bnav button{z-index:1;transition:color .25s}
+.seg{position:relative;isolation:isolate;background:var(--card2);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:transparent;box-shadow:none}
+.seg button{position:relative;z-index:1;transition:color .25s}
+.segpill{position:absolute;top:4px;bottom:4px;left:0;border-radius:9px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25),inset 0 0 0 1px var(--line2);transition:transform .4s cubic-bezier(.3,1.3,.45,1),width .4s cubic-bezier(.3,1.3,.45,1);z-index:0;pointer-events:none}
+
+/* Blur Fade + Animated List: staggered entrance when a screen opens */
+#app.enter>*{animation:bfade .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes bfade{from{opacity:0;transform:translateY(10px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+
+/* Animated Shiny Text */
+.shiny{background:linear-gradient(100deg,currentColor 40%,color-mix(in srgb,currentColor 35%,var(--acc)) 50%,currentColor 60%) 0 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shiny 3.6s linear infinite}
+@keyframes shiny{0%{background-position:150% 0}100%{background-position:-100% 0}}
+
+/* Bento Grid (coach summary) */
+.bento{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto;gap:10px;margin:0 0 18px}
+.bt{border-radius:18px;padding:14px;display:grid;align-content:space-between;gap:6px}
+.bt.big{grid-row:span 2;justify-items:center;align-content:center;text-align:center}
+.bt>span{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.bt>b{font:700 34px/1 "Barlow Condensed",sans-serif}.bt>b i{font-style:normal;font-size:18px;color:var(--soft)}
+.bt .ring>b{font-size:32px}
+.chead img{box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line2),0 10px 30px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+
+/* coach findings, goal box, sets, toast (Sonner-like) */
+.cf{border-left-width:1px}.cf::after{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--line2)}
+.cf.warn::after{background:#f5c542}.cf.good::after{background:var(--ok)}.cf.info::after{background:var(--blue)}
+.goal{border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,transparent),color-mix(in srgb,var(--acc) 5%,transparent))}
+.fsets li{border:1px solid var(--line);background:var(--card)}
+.fsets li.done{border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.pbar{height:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.pbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 60%,#fff),var(--acc));box-shadow:0 0 12px var(--acc)}
+.wkmeta{display:flex;justify-content:space-between}
+.wkhead{background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#toast{background:var(--card);color:var(--ink);border:1px solid var(--line2);box-shadow:0 14px 34px -12px rgba(0,0,0,.55);border-radius:14px;font-weight:500;padding:12px 16px}
+.rest{backdrop-filter:blur(16px)}
+.cday.has{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px -6px var(--c)}
+@media(prefers-reduced-motion:reduce){.beam::after,.shim::after,.shiny{animation:none}.shiny{-webkit-text-fill-color:currentColor;background:none}#app.enter>*{animation:none}.navpill,.segpill{transition:none}}
+.streak .sk b span,.bt b span{font:inherit;color:inherit;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:visible}
+body:not([data-view=week]) header.top{display:none}
+.mini button{background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);border:1px solid var(--line2);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 12px 30px -14px rgba(0,0,0,.7),inset 0 1px 0 var(--hl)}.mini .mgo{color:var(--c)}

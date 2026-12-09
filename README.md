@@ -20,3 +20,8 @@ Built with plain JavaScript, Chart.js, the YouTube IFrame API and a service work
 ## Credits
 
 - Muscle map body outline: [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) by Hicham ELABBASSI, MIT License.
+
+
+## UI credits
+
+The v20 design layer ports component patterns to plain CSS/JS from [Magic UI](https://magicui.design) (MIT): Border Beam, Shine Border, Shimmer Button, Animated Circular Progress Bar, Number Ticker, Magic Card, Blur Fade, Animated List, Bento Grid, Ripple Button and Animated Shiny Text. The sliding tab indicator follows the [UI Layout](https://www.ui-layout.com) tabs pattern; shiny text also appears in [Eldora UI](https://www.eldoraui.site).
