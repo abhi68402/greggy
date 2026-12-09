@@ -4,7 +4,7 @@
 //   POST /v1/adjust  { profile, library, plan, message, insights }  -> { reply, plan|null }
 //   POST /v1/ping    {}                                             -> { ok } (checks the access code)
 import Anthropic from '@anthropic-ai/sdk';
-import { SYSTEM, planSchema, adjustSchema } from './prompt.js';
+import { SYSTEM, GROUPS, planSchema, adjustSchema } from './prompt.js';
 
 const MODEL = 'claude-sonnet-5-5';
 const MAX_BODY = 48_000; // bytes
@@ -126,7 +126,13 @@ export function fixPlan(p, names) {
     });
     return exercises.length ? [{ name: String(d.name || 'Workout').slice(0, 40), weekday: wd, focus: String(d.focus || '').slice(0, 80), exercises }] : [];
   }).sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7));
-  return { name: String(p.name || 'Your plan').slice(0, 60), why: String(p.why || '').slice(0, 400), days };
+  const seen = new Set(), targets = (Array.isArray(p.targets) ? p.targets : []).flatMap((t) => {
+    if (!GROUPS.includes(t.group) || seen.has(t.group)) return [];
+    seen.add(t.group);
+    const low = int(t.low, 0, 30, 6);
+    return [{ group: t.group, low, high: int(t.high, low, 30, low + 6) }];
+  });
+  return { name: String(p.name || 'Your plan').slice(0, 60), why: String(p.why || '').slice(0, 400), days, targets };
 }
 
 // ---- mock (no API key needed) ---------------------------------------------
@@ -136,6 +142,7 @@ function mockPlan(lib, profile) {
   const ws = lib.filter((e) => e.t !== 'time');
   return {
     name: `Mock ${nd}-day plan`,
+    targets: GROUPS.map((group) => ({ group, low: 7, high: 13 })),
     why: 'Mock mode is on, so this is a placeholder plan for testing.',
     days: wds.map((wd, i) => ({ name: `Day ${i + 1}`, weekday: wd, focus: 'Full body',
       exercises: ws.slice((i * 5) % ws.length).concat(ws).slice(0, 5).map((e) => ({ n: e.n, sets: 2, reps_low: 8, reps_high: 12, rest: 90, note: '' })) })),

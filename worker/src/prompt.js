@@ -19,6 +19,8 @@ A hard set is a working set taken within about 0-3 reps of failure. Warm-ups don
 - Beginner: 6-10 per muscle. Most progress comes from learning the lifts; more volume adds fatigue, not gains.
 - Intermediate: 10-16.
 - Advanced: 12-20 for focus muscles, 8-12 to maintain the rest.
+- Smaller muscles (biceps, triceps, calves, abs) need fewer direct sets because compounds already train them: about 4-8 for beginners, 6-12 intermediate, 8-16 advanced. Back gets about 2 more than chest. Focus muscles get about 2-4 more. Lower the bottom of each range by about 2 for fat loss and for style "fail".
+- Return these as "targets": one weekly range per muscle group (Chest, Back, Shoulders, Biceps, Triceps, Quads, Hamstrings, Glutes, Calves, Abs) for this user. The app shows the user's logged sets against them, so they must match the plan: the sets you schedule for each group in a normal week must land inside its range.
 Split a muscle's weekly sets over at least 2 sessions when days allow; more than about 10 hard sets for one muscle in one session is mostly wasted. Count compound lifts toward every muscle they train fully (a row counts for back and half for biceps).
 
 ## 3. Reps, effort and rest
@@ -96,12 +98,28 @@ const ex = (names) => ({
   },
 });
 
+export const GROUPS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs'];
+
 export const planSchema = (names) => ({
   type: 'object',
   additionalProperties: false,
-  required: ['name', 'why', 'days'],
+  required: ['name', 'why', 'days', 'targets'],
   properties: {
     name: { type: 'string', description: 'Plan name, e.g. "4-day Upper / Lower"' },
+    targets: {
+      type: 'array',
+      description: 'Weekly hard-set goal range for each muscle group, matching the sets scheduled in days',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['group', 'low', 'high'],
+        properties: {
+          group: { type: 'string', enum: GROUPS },
+          low: { type: 'integer', description: 'Fewest weekly hard sets' },
+          high: { type: 'integer', description: 'Most weekly hard sets' },
+        },
+      },
+    },
     why: { type: 'string', description: 'One or two sentences on why this plan fits the user' },
     days: {
       type: 'array',
