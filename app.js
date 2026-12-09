@@ -40,7 +40,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=22;
+const APPV=23;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -421,12 +421,30 @@ function mbData(mode){
     for(const w of workouts)if(w.start>=from&&(mode==='wk'||!w.deload))for(const e of w.ex)if(e.t!=='steps')add(grpOf(e.n),e.n,e.sets.length*k)}
   return {val,by,plan,days:V2.days}
 }
+const MBZ={f:{chest:'Chest',abs:'Abs',obliques:'Abs',biceps:'Biceps',triceps:'Triceps',deltoids:'Shoulders',quadriceps:'Quads',calves:'Calves',trapezius:'Back'},b:{trapezius:'Back','upper-back':'Back','lower-back':'Back',deltoids:'Shoulders',triceps:'Triceps',gluteal:'Glutes',hamstring:'Hamstrings',calves:'Calves'}};
+function mbBody(stOf,sel){
+  if(!window.BODY)return '';
+  const side=k=>Object.entries(BODY[k]).map(([slug,ps])=>{const g=MBZ[k][slug],d=ps.map(x=>`<path d="${x}"/>`).join('');
+    return g?`<g class="mbz ${stOf(g)}${sel&&sel!==g?' dim':''}${sel===g?' on':''}">${d}</g>`:`<g class="mbzx">${d}</g>`}).join('');
+  return `<svg class="mbfig" viewBox="30 110 1390 1290" role="img" aria-label="Body map coloured by weekly sets"><g>${side('f')}</g><g>${side('b')}</g><text x="364" y="1392" text-anchor="middle">FRONT</text><text x="1084" y="1392" text-anchor="middle">BACK</text></svg>`;
+}
+function mbGauge(v,lo,hi,sc){const p=x=>Math.max(0,Math.min(100,x/sc*100));
+  return `<svg class="mbg" viewBox="0 0 100 56" aria-hidden="true"><path d="M10 50A40 40 0 0 1 90 50" pathLength="100" class="gt"/><path d="M10 50A40 40 0 0 1 90 50" pathLength="100" class="gb" stroke-dasharray="${p(hi)-p(lo)} 200" stroke-dashoffset="${-p(lo)}"/>${v>0?`<path d="M10 50A40 40 0 0 1 90 50" pathLength="100" class="gv" style="--v:${p(v)}"/>`:''}</svg>`}
 function muscleBars(){
-  const M=S.mb=S.mb||{mode:'wk',open:null},D=mbData(M.mode),sc=24;
+  const M=S.mb=S.mb||{mode:'wk',open:null},D=mbData(M.mode),sc=24,G=Object.keys(TGT);
+  const stOf=g=>{const v=D.val[g]||0,[lo,hi]=TGT[g];return v<=0?'none':v<lo?'low':v>hi+2?'high':'ok'};
+  const cnt={low:0,ok:0,high:0,none:0};G.forEach(g=>cnt[stOf(g)]++);
+  const lab={none:'Not trained',low:'Under',ok:'In range',high:'Over'};
   const cap=M.mode==='wk'?'Sets logged since Monday.':D.plan?'From your plan. Real numbers appear after 2 weeks of logging.':`Weekly average over the last ${Math.round(D.days)} days.`;
-  return `<section class="panel mb"><h2>Sets per muscle</h2><div class="seg" role="group" aria-label="Period"><button data-mbm="wk" aria-pressed="${M.mode==='wk'}">This week</button><button data-mbm="avg" aria-pressed="${M.mode==='avg'}">4-week avg</button></div><p class="small muted mbcap">${cap} The shaded band is the growth range. Tap a row to see where the sets came from.</p><ul class="mbl">${Object.keys(TGT).map(g=>{
-    const v=D.val[g]||0,[lo,hi]=TGT[g],st=v<lo?'low':v>hi+2?'high':'ok',open=M.open===g,items=Object.entries(D.by[g]||{}).sort((a,b)=>b[1]-a[1]);
-    return `<li><button class="mbr ${st}" data-mbo="${g}" aria-expanded="${open}" aria-label="${g}: ${f1(v)} sets, ${st==='low'?'under':st==='high'?'over':'in'} range"><span class="mn">${g}</span><i class="mt" style="--lo:${lo/sc*100}%;--hi:${hi/sc*100}%"><u style="--v:${Math.min(100,v/sc*100)}%"${v>0?'':' hidden'}></u></i><b>${f1(v)}<small>${st==='low'?'under':st==='high'?'over':'in range'}</small></b></button>${open?`<div class="mbx"><p class="small muted">Target ${lo} to ${hi} sets a week.</p>${items.length?`<ul>${items.map(([n,k])=>`<li><span>${esc(n)}</span><b>${f1(k)}</b></li>`).join('')}</ul>`:'<p class="small muted">No sets counted yet.</p>'}</div>`:''}</li>`}).join('')}</ul></section>`;
+  const og=M.open&&TGT[M.open]?M.open:null;
+  let det='';if(og){const v=D.val[og]||0,[lo,hi]=TGT[og],items=Object.entries(D.by[og]||{}).sort((a,b)=>b[1]-a[1]),st=stOf(og);
+    const tip=st==='ok'?'Right in the growth range. Keep it here.':st==='high'?'More than you need. Extra sets here mostly add fatigue.':`Add ${Math.ceil(lo-v)} more set${Math.ceil(lo-v)===1?'':'s'} to reach the growth range.`;
+    det=`<div class="mbx ${st}"><div class="mbxh"><b>${og}</b><span class="mbpill ${st}">${lab[st]}</span></div><p class="small muted">${f1(v)} of ${lo}–${hi} sets a week. ${tip}</p>${items.length?`<ul>${items.map(([n,k])=>`<li><span>${esc(n)}</span><i style="--w:${Math.min(100,k/Math.max(...items.map(x=>x[1]))*100)}%"></i><b>${f1(k)}</b></li>`).join('')}</ul>`:'<p class="small muted">No sets counted yet.</p>'}</div>`}
+  return `<section class="panel mb"><h2>Sets per muscle</h2><div class="seg" role="group" aria-label="Period"><button data-mbm="wk" aria-pressed="${M.mode==='wk'}">This week</button><button data-mbm="avg" aria-pressed="${M.mode==='avg'}">4-week avg</button></div>
+  <div class="mbhero">${mbBody(stOf,og)}<div class="mbsum">${ring(cnt.ok,G.length,`${cnt.ok}<i>/${G.length}</i>`,78)}<b>in growth range</b><ul class="mbleg">${['ok','low','high','none'].map(k=>`<li class="${k}"><i></i>${lab[k]}<b>${cnt[k]}</b></li>`).join('')}</ul></div></div>
+  <div class="mbgrid">${G.map(g=>{const v=D.val[g]||0,[lo,hi]=TGT[g],st=stOf(g);
+    return `<button class="mbt ${st}${og===g?' sel':''}" data-mbo="${g}" aria-expanded="${og===g}" aria-label="${g}: ${f1(v)} sets, ${lab[st]}"><span class="mbn">${g}</span>${mbGauge(v,lo,hi,sc)}<span class="mbv">${f1(v)}</span><span class="mbr2"><em>${lab[st]}</em><small>Goal ${lo}–${hi}</small></span></button>`}).join('')}</div>
+  ${det}<p class="small muted mbcap">${cap} The green arc is the growth range. Tap a muscle for details.</p></section>`;
 }
 function heatmap(){
   const ws=weekStart(Date.now()),start=ws-15*7*864e5,map={};
