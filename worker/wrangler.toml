@@ -1,0 +1,16 @@
+name = "greggy-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://abhi68402.github.io,http://localhost:8765"
+MOCK = "0"
+
+# 6 AI requests per minute per IP. Daily spend is capped in the Anthropic Console.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 6
+  period = 60
