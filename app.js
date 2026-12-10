@@ -40,7 +40,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=24;
+const APPV=25;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -636,7 +636,13 @@ function renderSheet(){
     if(!b)body=`<div class="empty">No sessions logged for ${esc(n)} yet.</div>`;
     else{
       const t=b.t,heavy=b.ss.reduce((a,x)=>Math.max(a,...x.e.sets.map(s=>s.kg||0)),0),reps=b.ss.reduce((a,x)=>Math.max(a,...x.e.sets.map(s=>s.reps||0)),0);
-      body=`<div class="figs"><div><div class="muted small">Best ever</div><div class="big">${esc(setTxt({t,n},b.b))}</div></div>${t==='w'&&curU(n)!=='pin'?`<div><div class="muted small">Est. 1-rep max</div><div class="big">${Math.round(score(t,b.b))} kg</div></div><div><div class="muted small">Heaviest</div><div class="big">${heavy} kg</div></div>`:`<div><div class="muted small">Most ${unit(t)}</div><div class="big">${reps}</div></div>`}<div><div class="muted small">Sessions</div><div class="big">${b.ss.length}</div></div></div>${t==='w'&&curU(n)==='pin'?ladder(b):''}<div class="chartbox"><canvas id="pchart" aria-label="${esc(n)} progress chart"></canvas></div><h3 style="margin:16px 0 6px">Recent sessions</h3><div class="hlist">${b.ss.slice(0,8).map(x=>`<div><b>${dstr(x.w.start)}</b><span>${x.e.sets.map(s=>esc(setTxt(x.e,s))).join('<br>')}</span></div>`).join('')}</div>`;
+      const pin=curU(n)==='pin',ses=b.ss.length,bestW=b.ss.find(x=>{const tt=topSet(t,x.e.sets);return tt&&score(t,tt)>=score(t,b.b)-1e-6}),
+        bt=setTxt({t,n},b.b),m=bt.match(/^(.*?)(\s*×\s*)(\d+)\s*(\w+)?$/),last=b.ss[0];
+      const tiles=(t==='w'&&!pin?[['Est. max',Math.round(score(t,b.b))+' kg'],['Heaviest',heavy+' kg']]:t==='time'?[['Longest',bt]]:[['Most reps',String(reps)]]).concat([['Sessions',String(ses)]]);
+      body=`<div class="xh"><span class="xhl">Best set</span><b class="xhv">${m?`${esc(m[1])}<small> × ${m[3]}${m[4]?' '+esc(m[4]):''}</small>`:esc(bt)}</b><span class="xhs">${bestW?'on '+dstr(bestW.w.start):''}${last?` · last done ${ago(last.w.start)}`:''}</span></div>
+        <div class="xtiles" style="--n:${tiles.length}">${tiles.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>${t==='w'&&pin?ladder(b):''}
+        <h3 class="xsh">${t==='w'&&!pin?'Estimated max over time':t==='time'?'Longest hold over time':t==='w'||b.ss.some(x=>x.e.sets.some(s2=>(s2.kg||0)>0))?'Weight over time':'Reps over time'}</h3><div class="chartbox"><canvas id="pchart" aria-label="${esc(n)} progress chart"></canvas></div>
+        <h3 class="xsh">Recent sessions</h3><ul class="xsess">${b.ss.slice(0,S.sheet.all?40:5).map(x=>`<li><div><b>${dstr(x.w.start)}</b>${x===bestW?'<em>Best</em>':''}</div><span>${setLine(x.e)}</span></li>`).join('')}</ul>${b.ss.length>5&&!S.sheet.all?`<button class="btn ghost full xmore" data-xall="1">Show all ${b.ss.length} sessions</button>`:''}`;
     }
   }
   const el=$('sheet');el.className='on';
@@ -652,16 +658,20 @@ async function mountVideo(v){
     events:{onReady:e=>{e.target.mute();e.target.playVideo()},onStateChange:e=>{if(e.data===1)shown();if(e.data===0){e.target.seekTo(0);e.target.playVideo()}}}});
   const fr=player.getIframe&&player.getIframe();if(fr){fr.setAttribute('tabindex','-1');fr.setAttribute('aria-hidden','true')}
 }
+function setLine(e){const out=[];for(const st of e.sets){const tx=setTxt(e,st);if(!tx)continue;const m=tx.match(/^(.*?) × (\d+)(?: (\w+))?$/);
+    if(m&&out.length&&out.at(-1).p===m[1]&&out.at(-1).u===(m[3]||'')){out.at(-1).r.push(m[2]);continue}out.push(m?{p:m[1],r:[m[2]],u:m[3]||''}:{t:tx})}
+  return out.map(g=>g.t?esc(g.t):`<b>${esc(g.p)}</b> × ${g.r.join(' · ')}${g.u?' '+esc(g.u):''}`).join('<br>')}
 function ladder(b){const ss=b.ss.filter(x=>x.e.u==='pin').slice(0,10).reverse();if(!ss.length)return '';const tops=ss.map(x=>topSet('w',x.e.sets)),mx=Math.max(1,...tops.map(t=>t?.kg||0));
   return `<h3 style="margin:14px 0 6px">Plate ladder</h3><p class="small muted" style="margin:0 0 8px">Plates on your top set, last ${ss.length} session${ss.length>1?'s':''}.</p><div class="ladder">${ss.map((x,i)=>{const k=tops[i]?.kg||0;return `<div><b>${k}</b><i style="--k:${k};--h:${k/mx*100}%"></i><span>${new Date(x.w.start).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span></div>`}).join('')}</div>`}
 function drawChart(b,n){
   const cv=$('pchart');if(!cv)return;
   const css=getComputedStyle(document.documentElement),rc=c=>{const e=document.createElement('i');e.style.color=c;document.body.appendChild(e);const r=getComputedStyle(e).color;e.remove();return r},ink=rc('var(--soft)')||'#888',line=rc('var(--line)')||'#ddd',acc=rc('var(--acc)')||'#d7262e',al=(c,a)=>{const m=(c.match(/[\d.]+/g)||[215,38,46]).slice(0,3);return `rgba(${m.join(',')},${a})`};
-  const pts=b.ss.slice().reverse().map(x=>({d:new Date(x.w.start),v:Math.round(score(b.t,topSet(b.t,x.e.sets))*10)/10,s:setTxt(x.e,topSet(b.t,x.e.sets))}));
+  const pin=curU(n)==='pin',addKg=b.t==='bw'&&b.ss.some(x=>x.e.sets.some(s=>(s.kg||0)>0)),yv=s=>!s?0:b.t==='w'?(pin?(s.kg||0):score('w',s)):b.t==='time'?(s.sec||s.reps||0):addKg?(s.kg||0):(s.reps||0),
+    pts=b.ss.slice().reverse().map(x=>{const tt=topSet(b.t,x.e.sets);return {d:new Date(x.w.start),v:Math.round(yv(tt)*10)/10,s:setTxt(x.e,tt)}});
   if(!window.Chart){cv.parentNode.innerHTML=`<div class="acc" style="padding:10px">${spark(pts.map(p=>p.v),600,160)}</div>`;return}
   const g=cv.getContext('2d').createLinearGradient(0,0,0,240);g.addColorStop(0,al(acc,.33));g.addColorStop(1,al(acc,0));
-  chart=new Chart(cv,{type:'line',data:{labels:pts.map(p=>p.d.toLocaleDateString(undefined,{day:'numeric',month:'short'})),datasets:[{data:pts.map(p=>p.v),borderColor:acc,backgroundColor:g,fill:true,tension:.35,pointRadius:4,pointHoverRadius:7,pointBackgroundColor:acc,borderWidth:3}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:reduced?0:900,easing:'easeOutQuart'},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+pts[c.dataIndex].s+(b.t==='w'&&curU(n)!=='pin'?` (est. 1RM ${c.parsed.y} kg)`:'')}}},scales:{x:{ticks:{color:ink,maxRotation:0,autoSkipPadding:14},grid:{display:false}},y:{ticks:{color:ink},grid:{color:line},title:{display:true,text:b.t==='w'&&curU(n)!=='pin'?'Est. 1-rep max (kg)':'Score',color:ink}}}}});
+  chart=new Chart(cv,{type:'line',data:{labels:pts.map(p=>p.d.toLocaleDateString(undefined,{day:'numeric',month:'short'})),datasets:[{data:pts.map(p=>p.v),borderColor:acc,backgroundColor:g,fill:true,tension:.3,pointRadius:3,pointHoverRadius:6,pointBackgroundColor:acc,borderWidth:3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:reduced?0:900,easing:'easeOutQuart'},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+pts[c.dataIndex].s+(b.t==='w'&&!pin?` · est. max ${Math.round(c.parsed.y)} kg`:'')}}},scales:{x:{ticks:{color:ink,maxRotation:0,autoSkipPadding:14},grid:{display:false}},y:{suggestedMin:Math.max(0,Math.min(...pts.map(p=>p.v))-Math.max(2,Math.max(...pts.map(p=>p.v))*.15)),suggestedMax:Math.max(...pts.map(p=>p.v))+Math.max(1,Math.max(...pts.map(p=>p.v))*.08),ticks:{color:ink,precision:0,maxTicksLimit:5,callback:v=>Math.round(v)+(b.t==='w'||addKg?' kg':b.t==='time'?' s':'')},grid:{color:line},title:{display:false}}}}});
 }
 
 /* ---------- body progress: measurements + photos ---------- */
@@ -1242,6 +1252,7 @@ document.addEventListener('click',ev=>{
   const a=S.active,d=b.dataset;
   if(d.close){closeSheet();return}
   if(d.tab&&S.sheet){S.sheet.tab=d.tab;renderSheet();return}
+  if(d.xall&&S.sheet){const sc=document.querySelector('.sheet')?.scrollTop||0;S.sheet.all=1;renderSheet();const sh=document.querySelector('.sheet');if(sh)sh.scrollTop=sc;return}
       if(d.form){openSheet(d.form,'form');return}
   if(d.prog){openSheet(d.prog,bestOf(d.prog)?'progress':'form');return}
   if(d.back){const id=d.bpv;back(d.back,id?()=>{S.pv=id}:null);return}
