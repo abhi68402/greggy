@@ -1,6 +1,8 @@
 # Greggy
 
-Workout tracker for a six-day Pull / Legs / Push / Active rest / Upper / Lower split. Live at https://abhi68402.github.io/greggy/
+Workout tracker that builds your plan from a few setup questions, then coaches progressive overload. Live at https://abhi68402.github.io/greggy/
+
+> Note: parts of the feature list below are from older versions (the watch and protein tracker were removed).
 
 - **Form demos:** Andrew Kwong (DeltaBolic) form clips that loop like a GIF, played from YouTube
 - **Day preview:** tap any day to see its exercises, goals and form demos before starting

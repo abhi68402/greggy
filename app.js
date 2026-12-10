@@ -1,17 +1,20 @@
 'use strict';
 (() => {
-const {R,F,V,ALT,BAR}=window.GYM;
+const {R,MINE,F,V,ALT,BAR}=window.GYM;
 const C={red:'var(--red)',blue:'var(--blue)',yellow:'var(--yellow)',green:'var(--green)',orange:'var(--orange)',char:'var(--char)'};
 const HEX={red:'#d7262e',blue:'#1f5fbf',yellow:'#f2b705',green:'#1f9a54',orange:'#e8651a',char:'#3a3f46'};
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const TYPE={};for(const r of Object.values(R))for(const e of r.ex)if(!TYPE[e.n])TYPE[e.n]=e;
+const TYPE={};
 const byDay=d=>Object.entries(R).find(([,r])=>r.day===d);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const DEF=JSON.parse(JSON.stringify(R));
-{const sv=LS.get('gymlog.routines',null);if(sv&&LS.get('gymlog.program',null)){for(const k of Object.keys(R))delete R[k];Object.assign(R,sv)}else if(sv)for(const k of Object.keys(R))if(sv[k]&&Array.isArray(sv[k].ex))R[k]=sv[k]}
+/* v27: a new visitor starts with no plan and builds one in setup. Installs from v26 and earlier (any gymlog.* key) keep MINE as their plan. */
+if(!localStorage.getItem('gymlog.seeded')){const old=Object.keys(localStorage).some(k=>k.startsWith('gymlog.'));if(old&&!localStorage.getItem('gymlog.routines'))LS.set('gymlog.routines',MINE);LS.set('gymlog.seeded',old?2:1)}
+const DEF=LS.get('gymlog.seeded',1)===2?JSON.parse(JSON.stringify(MINE)):{};
+{const sv=LS.get('gymlog.routines',null);if(sv)Object.assign(R,sv)}
 for(const r of Object.values(R))for(const e of r.ex)if(!TYPE[e.n])TYPE[e.n]=e;
+for(const r of Object.values(MINE))for(const e of r.ex)if(!TYPE[e.n])TYPE[e.n]={...e,note:''};
 const saveR=()=>LS.set('gymlog.routines',R);
 if(!LS.get('gymlog.nohevy',false)&&!LS.get('gymlog.program',null)){for(const k of Object.keys(R))for(const e of R[k].ex)if(e.t==='w'||e.t==='bw')e.sets=e.sets.map(()=>[null,null]);if(LS.get('gymlog.routines',null))saveR();LS.set('gymlog.nohevy',true)}
 if(!LS.get('gymlog.absmig2',false)&&!LS.get('gymlog.program',null)){const ab=n=>(F[n]&&F[n].m==='abdominals')||/crunch|leg raise|plank/i.test(n);
@@ -40,7 +43,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=26;
+const APPV=27;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -129,7 +132,7 @@ function bodyPanel(){
   const log=S.bw.slice(-60),last=log.at(-1),w=last?last.kg:S.profile.weight;
   const first=log.find(x=>Date.now()-new Date(x.d).getTime()<=31*864e5);
   const ch=last&&first&&first!==last?r1(last.kg-first.kg):null;
-  return `<section class="panel"><h2>Body weight and calories</h2><div class="seg wgseg">${Object.entries(WG).map(([k,v])=>`<button data-wg="${k}" aria-pressed="${(S.profile.goal||'maintain')===k}">${v.l}</button>`).join('')}</div><div class="calc"><div><label for="bw">Today's weight (kg)</label><div class="row2"><input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.1" value="${last&&last.d===today()?last.kg:''}" placeholder="${w??'e.g. 70'}"><button class="btn ghost" id="savebw">Log</button></div></div><div><div class="muted small">Maintenance (kg × 33)</div><div class="big" id="kcal">${w?Math.round(w*33).toLocaleString()+' kcal':'–'}</div></div></div>${(()=>{const a=weightAdvice();return a?`<div class="wadv ${a.state}"><b>${a.G.l}: about ${a.kcal.toLocaleString()} kcal a day</b><span class="small">${esc(a.line)}</span></div>`:''})()}${log.length>1?`<div class="bwtrend"><span class="acc">${spark(log.map(x=>x.kg),220,48)}</span><span class="small">${log.length} weigh-ins${ch!=null?` · ${ch>0?'+':''}${ch} kg in 30 days`:''}</span></div>`:'<p class="muted small" style="margin:10px 0 0">Log a few weigh-ins to see a trend.</p>'}</section>`;
+  return `<section class="panel"><h2>Body weight and calories</h2><div class="seg wgseg">${Object.entries(WG).map(([k,v])=>`<button data-wg="${k}" aria-pressed="${(S.profile.goal||'maintain')===k}">${v.l}</button>`).join('')}</div><div class="calc"><div><label for="bw">Today's weight (kg)</label><div class="row2"><input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.1" value="${last&&last.d===today()?last.kg:''}" placeholder="${w??'e.g. 70'}"><button class="btn ghost" id="savebw">Log</button></div></div><div><div class="muted small">Maintenance estimate</div><div class="big" id="kcal">${w?Math.round(w*33).toLocaleString()+' kcal':'–'}</div></div></div>${(()=>{const a=weightAdvice();return a?`<div class="wadv ${a.state}"><b>${a.G.l}: about ${a.kcal.toLocaleString()} kcal a day</b><span class="small">${esc(a.line)}</span></div>`:''})()}${log.length>1?`<div class="bwtrend"><span class="acc">${spark(log.map(x=>x.kg),220,48)}</span><span class="small">${log.length} weigh-ins${ch!=null?` · ${ch>0?'+':''}${ch} kg in 30 days`:''}</span></div>`:'<p class="muted small" style="margin:10px 0 0">Log a few weigh-ins to see a trend.</p>'}</section>`;
 }
 function deloadPanel(){
   if(deloadOn())return `<section class="panel dlon"><div><b>Deload week</b><p class="small muted" style="margin:2px 0 0">Goals are set to about 60% weight with no sets to failure. Ends ${dstr(DL.until)}. These workouts won't count toward records.</p></div><button class="btn ghost" id="dlend">End early</button></section>`;
@@ -160,7 +163,7 @@ function streakPanel(){
   const plan=Object.keys(R).length,dn=new Date(),mo=workouts.filter(w=>{const x=new Date(w.start);return x.getMonth()===dn.getMonth()&&x.getFullYear()===dn.getFullYear()}).length;
   const dots=[1,2,3,4,5,6,0].map(i=>{const w=workouts.find(w=>w.start>=ws&&new Date(w.start).getDay()===i),t=dn.getDay()===i;return `<span class="wd ${w?'on':''} ${t?'td':''}" style="${w?`background:${C[w.col]||'var(--acc)'};color:${isLt(w.col)?'#15171a':'#fff'}`:''}">${w?'✓':DAYS[i][0]}</span>`}).join('');
   const left=GOAL-now,msg=now>=GOAL?(now>=plan?'Every planned day done this week. Great week.':'This week counts toward your streak.'):`${left} more workout${left>1?'s':''} this week ${streak?'keeps':'starts'} your streak (4 a week).`;
-  return `<section class="panel streak"><div class="sk"><div><span>Streak</span><b><span data-count="${streak}">${streak}</span><i> wk</i></b></div><div class="skring"><span>This week</span>${ring(now,GOAL,`${now}<i>/${GOAL}</i>`)}</div><div><span>${dn.toLocaleString('en',{month:'long'})}</span><b><span data-count="${mo}">${mo}</span></b></div></div><div class="wkdots" aria-label="Days trained this week">${dots}</div><p class="small muted" style="margin:10px 0 0" title="A week counts when you train ${GOAL}+ days">${msg}</p>${(()=>{const ab=new Set(workouts.filter(w=>w.start>=ws&&w.ex.some(e=>isAbs(e.n))).map(w=>new Date(w.start).toDateString())).size;return `<div class="absrow ${ab>=3?'ok':''}"><b>Abs</b><span>${[0,1,2].map(i=>`<i class="${i<ab?'on':''}"></i>`).join('')}</span><span class="small">${ab}/3${ab>=3?' · done':' · '+absDayTxt().join(', ')}</span></div>`})()}<button class="chip sm sendwk" id="sendwk">Send this week to trainer</button></section>`;
+  return `<section class="panel streak"><div class="sk"><div><span>Streak</span><b><span data-count="${streak}">${streak}</span><i> wk</i></b></div><div class="skring"><span>This week</span>${ring(now,GOAL,`${now}<i>/${GOAL}</i>`)}</div><div><span>${dn.toLocaleString('en',{month:'long'})}</span><b><span data-count="${mo}">${mo}</span></b></div></div><div class="wkdots" aria-label="Days trained this week">${dots}</div><p class="small muted" style="margin:10px 0 0" title="A week counts when you train ${GOAL}+ days">${msg}</p>${(()=>{const ab=new Set(workouts.filter(w=>w.start>=ws&&w.ex.some(e=>isAbs(e.n))).map(w=>new Date(w.start).toDateString())).size;return `<div class="absrow ${ab>=3?'ok':''}"><b>Abs</b><span>${[0,1,2].map(i=>`<i class="${i<ab?'on':''}"></i>`).join('')}</span><span class="small">${ab}/3${ab>=3?' · done':' · '+absDayTxt().join(', ')}</span></div>`})()}<button class="chip sm sendwk" id="sendwk">Share this week</button></section>`;
 }
 const MZ={f:{chest:['chest'],deltoids:['shoulders'],biceps:['biceps'],triceps:['triceps'],abs:['abdominals'],obliques:['abdominals'],quadriceps:['quadriceps'],calves:['calves'],trapezius:['upper back']},
   b:{trapezius:['upper back'],deltoids:['shoulders'],'upper-back':['lats','upper back'],triceps:['triceps'],'lower-back':['lower back'],gluteal:['glutes'],hamstring:['hamstrings'],calves:['calves']}};
@@ -179,7 +182,7 @@ function muscleMap(mus){
   ${low.length&&low.length<10?`<p class="small muted" style="margin:8px 0 0">Under 6 sets this week: ${low.map(m=>nice[m]||m).join(', ')}.</p>`:''}</div>`;
 }
 function weekMuscles(){const ws=weekStart(Date.now()),mus={};for(const w of workouts)if(w.start>=ws)for(const e of w.ex){const m=F[e.n]?F[e.n].m:null;if(m&&m!=='cardio')mus[m]=(mus[m]||0)+e.sets.length}return mus}
-function planRows(noHead){const o=LS.get('gymlog.onb',null),pr=LS.get('gymlog.program',null);return `${noHead?'':'<h3 class="gl">Plan</h3>'}<ul class="group lrows"><li><button class="lrow" data-ob="open"><span class="li">${ic('spark')}</span><span class="rt"><b>${o&&o.done?'Redo plan setup':'Build my plan'}</b><small>${o&&o.done&&o.plan?esc(o.plan):'Answer a few questions, get a program'}</small></span>${ic('chev',18)}</button></li>${pr?`<li><button class="lrow" data-coach="restore"><span class="li">${ic('list')}</span><span class="rt"><b>Restore trainer plan</b><small>Go back to your previous routines</small></span>${ic('chev',18)}</button></li>`:''}</ul>`+aiRows()}
+function planRows(noHead){const o=LS.get('gymlog.onb',null),pr=LS.get('gymlog.program',null);return `${noHead?'':'<h3 class="gl">Plan</h3>'}<ul class="group lrows"><li><button class="lrow" data-ob="open"><span class="li">${ic('spark')}</span><span class="rt"><b>${o&&o.done?'Redo plan setup':'Build my plan'}</b><small>${o&&o.done&&o.plan?esc(o.plan):'Answer a few questions, get a program'}</small></span>${ic('chev',18)}</button></li>${pr&&LS.get('gymlog.trainerplan',null)?`<li><button class="lrow" data-coach="restore"><span class="li">${ic('list')}</span><span class="rt"><b>Restore previous plan</b><small>Go back to the routines you had before</small></span>${ic('chev',18)}</button></li>`:''}</ul>`+aiRows()}
 function meGoals(){
   const o=LS.get('gymlog.onb',null),a=(o&&o.done&&o.a)||null,ts=tgtSrc();
   const opt=(k,v)=>{const x=(OBO[k]||[]).find(r=>String(r[0])===String(v));return x?x[1]:null};
@@ -188,7 +191,7 @@ function meGoals(){
   const tg=Object.entries(TGT).map(([g,[lo,hi]])=>`<li><span>${g}</span><b>${lo}–${hi}</b></li>`).join('');
   return `<ul class="group lrows megoals">${rows.map(([k,l,v,i])=>`<li><button class="lrow" data-ob="open|${k}" aria-label="Change ${l}: ${esc(v||'not set')}"><span class="li">${ic(i)}</span><span class="rt"><b>${l}</b></span><span class="mev">${esc(v||'Not set')}</span>${ic('chev',18)}</button></li>`).join('')}</ul>
   <p class="small muted mehint">Changing an answer rebuilds your plan at the end of setup. Your history is kept.</p>
-  <h3 class="gl">Weekly set goals</h3><div class="panel metg"><p class="small muted">${ts?ts.by==='ai'?'Set by Coach Greg AI for your plan.':'Set from your answers and your plan.':'Standard goals for your trainer\'s plan.'} Hard sets per muscle each week.</p><ul>${tg}</ul><button class="btn ghost full" data-go="progress">See this week's sets</button></div>`}
+  <h3 class="gl">Weekly set goals</h3><div class="panel metg"><p class="small muted">${ts?ts.by==='ai'?'Set by Coach Greg AI for your plan.':'Set from your answers and your plan.':'Standard goals for your plan.'} Hard sets per muscle each week.</p><ul>${tg}</ul><button class="btn ghost full" data-go="progress">See this week's sets</button></div>`}
 function renderMe(){
   const o=LS.get('gymlog.onb',null),oa=(o&&o.a)||{},GL={muscle:'Build muscle',strength:'Get stronger',fat:'Lose fat'},nm=(oa.name||'').trim(),pr=LS.get('gymlog.program',null);
   const sub=o&&o.done?[GL[oa.goal],o.plan||null].filter(Boolean).join(' · '):'Set up your goals';
@@ -206,7 +209,7 @@ function renderEdit(id){
   r.ex.forEach((e,i)=>{
     h+=`<li><div class="edtop"><b>${esc(e.n)}</b><button class="iconbtn" data-em="${i}|-1" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button class="iconbtn" data-em="${i}|1" aria-label="Move down" ${i===r.ex.length-1?'disabled':''}>↓</button><button class="iconbtn ${armEd===i?'armedx':''}" data-ed="${i}" aria-label="Remove ${esc(e.n)}">${armEd===i?'<span class="small">Remove?</span>':'×'}</button></div>${e.t==='steps'?'':`<div class="edrow"><span class="small muted">Sets</span><button class="step" data-es="${i}|-1" aria-label="Fewer sets">−</button><b class="num">${e.sets.length}</b><button class="step" data-es="${i}|1" aria-label="More sets">+</button><span class="small muted" style="margin-left:12px">Rest</span><select data-er="${i}" aria-label="Rest time">${[30,45,60,90,120,150,180].map(x=>`<option value="${x}" ${e.rest===x?'selected':''}>${x<60?x+' s':(x/60)+' min'}</option>`).join('')}</select></div>`}</li>`;
   });
-  h+=`</ol><div class="addex">${xpHTML('edname','Add an exercise')}<button class="btn ghost" id="edadd">Add</button></div><button class="btn ghost full" data-lxt="${id}" style="margin-bottom:12px">Add from the exercise library</button><div class="row2"><button class="btn full" data-pv="${id}">Done</button></div><button class="btn warn full" id="edreset" style="margin-top:10px">${armReset?'Tap again to reset to the original plan':'Reset to original plan'}</button>`;
+  h+=`</ol><div class="addex">${xpHTML('edname','Add an exercise')}<button class="btn ghost" id="edadd">Add</button></div><button class="btn ghost full" data-lxt="${id}" style="margin-bottom:12px">Add from the exercise library</button><div class="row2"><button class="btn full" data-pv="${id}">Done</button></div>${DEF[id]?`<button class="btn warn full" id="edreset" style="margin-top:10px">${armReset?'Tap again to reset to the original plan':'Reset to original plan'}</button>`:''}`;
   return h;
 }
 function renderPreview(id){
@@ -217,7 +220,7 @@ function renderPreview(id){
   let h=`<button class="back" data-back="${S.pvSrc==='workout'?'workout':'week'}">← Back</button><div class="phd"><div><span class="small muted">${DAYS[r.day]}${mus.length?' · '+esc(mus.slice(0,3).join(', ')):''}</span><h1 class="pt">${esc(r.name)}</h1></div><button class="chip" data-edit="${id}">Edit</button></div><p class="meta">${r.ex.length} exercises · ~${mins} min · ${last?'Last done '+dstr(last.start):'Not done yet'}</p>${r.note?`<p class="small muted" style="margin:-6px 0 12px">${esc(r.note)}</p>`:''}<ul class="group rows pvl">`;
   r.ex.forEach(e=>{
     const p=prevFor(e.n),g=goalCalc(e.n,e.t,p||e.sets.map(s=>({kg:s[0],reps:s[1]}))),lt=p?topSet(e.t,p):null;
-    h+=`<li class="row">${thumb(e.n)}<span class="rt"><b>${esc(e.n)}</b><small>${e.t==='steps'?'12,000+ steps':e.t==='time'?`${e.sets.length} × ${(e.sets[0]&&e.sets[0][1])||45}s · ${e.rest||45}s rest`:`${e.sets.length} × ${RR(e.n).join('–')} reps · ${e.rest||60}s rest`}${g?` · goal ${esc(goalTxt(e.t,g))}`:''}${lt?` · last ${esc(setTxt(e,lt))}`:''}${e.note?` · ${esc(e.note)}`:''}</small></span>${V[e.n]||F[e.n]?`<button class="iconbtn fbtn" data-form="${esc(e.n)}" aria-label="Form demo for ${esc(e.n)}">${ic('play',20)}</button>`:''}</li>`;
+    h+=`<li class="row">${thumb(e.n)}<span class="rt"><b>${esc(e.n)}</b><small>${e.t==='steps'?`${((e.sets[0]&&e.sets[0][1])||10000).toLocaleString()}+ steps`:e.t==='time'?`${e.sets.length} × ${(e.sets[0]&&e.sets[0][1])||45}s · ${e.rest||45}s rest`:`${e.sets.length} × ${RR(e.n).join('–')} reps · ${e.rest||60}s rest`}${g?` · goal ${esc(goalTxt(e.t,g))}`:''}${lt?` · last ${esc(setTxt(e,lt))}`:''}${e.note?` · ${esc(e.note)}`:''}</small></span>${V[e.n]||F[e.n]?`<button class="iconbtn fbtn" data-form="${esc(e.n)}" aria-label="Form demo for ${esc(e.n)}">${ic('play',20)}</button>`:''}</li>`;
   });
   return h+`</ul><div class="stickybar"><button class="btn full" data-start="${id}">${S.active&&S.active.rid===id?'Resume workout':'Start '+esc(r.name)}</button></div>`;
 }
@@ -229,7 +232,7 @@ function planBody(){
   const ents=Object.entries(R).sort((x,y)=>((x[1].day+6)%7)-((y[1].day+6)%7)),tid=(byDay(new Date().getDay())||[])[0],pr=LS.get('gymlog.program',null),ai=AI.on();
   const row=(a,i,t,sm)=>`<li><button class="lrow" ${a}><span class="li">${ic(i)}</span><span class="rt"><b>${t}</b><small>${sm}</small></span>${ic('chev',18)}</button></li>`;
   return `<ul class="group lrows">${ents.map(([id,r])=>`<li><button class="lrow" data-pv="${id}" data-src="workout" aria-label="${esc(r.name)}, ${DAYS[r.day]}, ${r.ex.length} exercises"><span class="li" style="--c:${C[r.col]}"><i></i></span><span class="rt"><b>${esc(r.name)}${id===tid?' <span class="tag acc">Today</span>':''}</b><small>${DAYS[r.day]} · ${r.ex.length} exercises</small></span>${ic('chev',18)}</button></li>`).join('')}</ul>
-  <h3 class="gl">Plan</h3><ul class="group lrows">${row('data-ob="open"','spark','Build a new plan','Answer a few questions, get a program')}${row(ai?'data-wgo="ask"':'data-ai="setup"','spark','Ask Coach Greg',ai?'Injury, less time, new gear':'Connect Coach Greg AI in Me')}<li><button class="lrow" data-wgo="progs" aria-expanded="${!!S.wprog}"><span class="li">${ic('list')}</span><span class="rt"><b>Switch program</b><small>${Object.values(PROG).map(P=>esc(P.name)).join(' or ')}</small></span><span class="chevr ${S.wprog?'open':''}">${ic('chev',18)}</span></button></li>${S.wprog?Object.entries(PROG).map(([k,P])=>`<li class="sub"><button class="lrow" data-wgo="prog|${k}"><span class="rt"><b>${esc(P.name)}</b><small>${esc(P.days)}</small></span>${ic('chev',18)}</button></li>`).join(''):''}${pr?row('data-coach="restore"','list','Restore trainer plan','Go back to your previous routines'):''}</ul>`;
+  <h3 class="gl">Plan</h3><ul class="group lrows">${row('data-ob="open"','spark','Build a new plan','Answer a few questions, get a program')}${row(ai?'data-wgo="ask"':'data-ai="setup"','spark','Ask Coach Greg',ai?'Injury, less time, new gear':'Connect Coach Greg AI in Me')}<li><button class="lrow" data-wgo="progs" aria-expanded="${!!S.wprog}"><span class="li">${ic('list')}</span><span class="rt"><b>Switch program</b><small>${Object.values(PROG).map(P=>esc(P.name)).join(' or ')}</small></span><span class="chevr ${S.wprog?'open':''}">${ic('chev',18)}</span></button></li>${S.wprog?Object.entries(PROG).map(([k,P])=>`<li class="sub"><button class="lrow" data-wgo="prog|${k}"><span class="rt"><b>${esc(P.name)}</b><small>${esc(P.days)}</small></span>${ic('chev',18)}</button></li>`).join(''):''}${pr&&LS.get('gymlog.trainerplan',null)?row('data-coach="restore"','list','Restore previous plan','Go back to the routines you had before'):''}</ul>`;
 }
 /* ---------- exercise form library (free-exercise-db, public domain) ---------- */
 const CDN='https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/';
@@ -448,7 +451,7 @@ function muscleBars(){
   const cnt={low:0,ok:0,high:0,none:0};G.forEach(g=>cnt[stOf(g)]++);
   const lab={none:'Not trained',low:'Under',ok:'In range',high:'Over'};
   const cap=M.mode==='wk'?'Sets logged since Monday.':`Weekly average over the last ${Math.round(D.days)} days.`;
-  const src=ts?ts.by==='ai'?'Goals set by Coach Greg AI for your plan.':'Goals set from your setup answers.':(LS.get('gymlog.onb',null)||{}).done?'Standard goals for your trainer\'s plan.':'Standard goals. Answer the setup questions in Me to set your own.';
+  const src=ts?ts.by==='ai'?'Goals set by Coach Greg AI for your plan.':'Goals set from your setup answers.':(LS.get('gymlog.onb',null)||{}).done?'Standard goals for your plan.':'Standard goals. Answer the setup questions in Me to set your own.';
   const og=M.open&&TGT[M.open]?M.open:null;
   let det='';if(og){const v=D.val[og]||0,[lo,hi]=TGT[og],items=Object.entries(D.by[og]||{}).sort((a,b)=>b[1]-a[1]),st=stOf(og);
     const tip=st==='ok'?'Right in the growth range. Keep it here.':st==='high'?'More than you need. Extra sets here mostly add fatigue.':`Add ${Math.ceil(lo-v)} more set${Math.ceil(lo-v)===1?'':'s'} to reach the growth range.`;
@@ -540,6 +543,7 @@ function renderSummary(w){
 /* ---------- render ---------- */
 function render(){
   S.xp=null;
+  if(!Object.keys(R).length&&!S.active&&S.view!=='onboard'){S.ob=S.ob||newOb();S.view='onboard'}
   const app=$('app');
   {const c=$('fcar');if(c&&S.active&&S.view==='workout'&&Date.now()-(S._carT||0)>800){const i=Math.round(c.scrollLeft/carW(c));if(i>=0&&i<S.active.ex.length)S.fi=i}}
   app.innerHTML=S.view==='week'?renderWeek():S.view==='workout'?renderWorkout():S.view==='summary'&&S.sumW?renderSummary(S.sumW):S.view==='progress'?renderProgress():S.view==='wdet'?renderWdet():S.view==='preview'?renderPreview(S.pv):S.view==='me'?renderMe():S.view==='edit'?renderEdit(S.ed):S.view==='body'?renderBody():S.view==='ready'?renderReady():S.view==='report'?renderReport(S.rm):S.view==='coach'?renderCoach():S.view==='onboard'?renderOnb():S.view==='library'?renderLib():S.view==='libx'?renderLx():renderHistory();
@@ -992,7 +996,7 @@ function renderOnb(){
   <div class="obfoot">${cont}${s==='plan'?'<button class="btn ghost full" data-ob="redo">Change my answers</button>':s==='body'||s==='focus'?'<button class="obtxt" data-ob="next">Skip this question</button>':''}</div></div>`}
 function applyPlan(key,rts,tgt){
   if(S.active){toast('Finish or discard your current workout first');return false}
-  if(!LS.get('gymlog.trainerplan',null))LS.set('gymlog.trainerplan',JSON.parse(JSON.stringify(R)));
+  if(!LS.get('gymlog.trainerplan',null)&&Object.keys(R).length)LS.set('gymlog.trainerplan',JSON.parse(JSON.stringify(R)));
   for(const k of Object.keys(R))delete R[k];Object.assign(R,rts);for(const r of Object.values(R))for(const e of r.ex)if(!TYPE[e.n])TYPE[e.n]=e;
   const pa=(S.ob&&S.ob.a)||(LS.get('gymlog.onb',null)||{}).a,tv0=tgt||profTgt(pa),tv=tv0&&fitTgt({...tv0},rts);
   if(tv)LS.set('gymlog.tgt',{v:tv,by:tgt&&key==='ai'?'ai':'answers',at:Date.now()});else localStorage.removeItem('gymlog.tgt');
@@ -1093,7 +1097,7 @@ document.addEventListener('click',ev=>{
   if(ty==='next'){o.i=Math.min(OBS.length-1,o.i+1);if(OBS[o.i]==='plan')o.plan=genPlan(a);render();window.scrollTo(0,0);return}
   if(ty==='prev'){o.i=Math.max(0,o.i-1);render();window.scrollTo(0,0);return}
   if(ty==='redo'){o.i=3;render();window.scrollTo(0,0);return}
-  if(ty==='close'||ty==='skip'){const first=!LS.get('gymlog.onb',null);if(ty==='skip'&&first)obFinish(true);S.ob=null;if(first)go('week');else back('week');return}
+  if(ty==='close'||ty==='skip'){const first=!LS.get('gymlog.onb',null),none=!Object.keys(R).length;if((ty==='skip'&&first)||none)obFinish(true);if(none){const P=genPlan({goal:'muscle',level:'new',days:3,mins:60,equip:'gym',focus:[],style:'std'});applyPlan('gen',P.routines,P.tgt);toast('Started you on a 3-day starter plan. Change it any time in Me.')}S.ob=null;if(first||none)go('week');else back('week');return}
   if(ty==='apply'){const P=o.plan||genPlan(a);if(!applyPlan(P.ai?'ai':'gen',P.routines,P.tgt))return;obFinish(false);toast(`Switched to ${P.name}`);go('week')}
 });
 
@@ -1120,7 +1124,7 @@ function coachFindings(){
   // attendance → program
   const prog=LS.get('gymlog.program',null),planDays=Object.keys(R).length,liftDays=Object.values(R).filter(r=>r.ex.some(e=>e.t==='w')).length;
   if(histSpan()>=21){const wk=Math.min(4,histSpan()/7),per=workouts.filter(w=>w.start>=now-wk*7*864e5).length/wk;
-    if(per<liftDays-1.2){const k=per<3.5?'fb3':'ul4';if(prog!==k)add({k:'prog-'+k,pri:1,lvl:'warn',t:`You train ${f1(per)} days a week, not ${planDays}`,b:`When days get skipped, some muscles go two weeks untrained. The ${PROG[k].name} plan fits your real week (${PROG[k].days}) and still hits every muscle twice. Your trainer plan is saved so you can switch back anytime.`,a:{l:'Preview this plan',d:'prog|'+k}})}}
+    if(per<liftDays-1.2){const k=per<3.5?'fb3':'ul4';if(prog!==k)add({k:'prog-'+k,pri:1,lvl:'warn',t:`You train ${f1(per)} days a week, not ${planDays}`,b:`When days get skipped, some muscles go two weeks untrained. The ${PROG[k].name} plan fits your real week (${PROG[k].days}) and still hits every muscle twice. Your current plan is saved so you can switch back anytime.`,a:{l:'Preview this plan',d:'prog|'+k}})}}
   // volume per muscle
   for(const [g,[lo,hi]] of Object.entries(TGT)){const v=src[g]||0;
     if(v<lo){const c=planEx(g).filter(x=>x.e.t==='w'||x.e.t==='bw').sort((a,b)=>a.e.sets.length-b.e.sets.length)[0];
@@ -1153,7 +1157,7 @@ function renderCoach(){
   const prog=LS.get('gymlog.program',null);
   if(S.cprog&&PROG[S.cprog]){const P=PROG[S.cprog],r=P.R();
     return `<button class="back" data-coach="progx">← Back</button><h1 style="margin:2px 0 4px">${esc(P.name)}</h1><p class="muted" style="margin:0 0 12px">${esc(P.days)}. ${esc(P.why)}</p>${Object.values(r).map(x=>`<section class="panel"><h2 style="margin:0 0 6px">${DAYS[x.day]}: ${esc(x.name)}</h2><ul class="cplan">${x.ex.map(e=>`<li><span>${esc(e.n)}</span><span class="small muted">${e.sets.length} sets${isAbs(e.n)?' · abs':''}</span></li>`).join('')}</ul></section>`).join('')}
-    <p class="small muted">Your current plan and all your history are kept. Goals carry over because exercises keep their names. You can restore your trainer's plan from this screen anytime.</p><button class="btn full" data-coach="apply|${S.cprog}">Switch to this plan</button>`}
+    <p class="small muted">Your current plan and all your history are kept. Goals carry over because exercises keep their names. You can restore your previous plan from this screen anytime.</p><button class="btn full" data-coach="apply|${S.cprog}">Switch to this plan</button>`}
   const fs=coachFindings(),warn=fs.filter(f=>f.lvl==='warn'),nx=nextRoutine(),V2=volume(),src=V2.useAct?V2.act:V2.plan;
   const head=!workouts.length?'Log a few workouts and I\'ll start reading your numbers. For now I\'m checking your plan itself.':warn.length?`Top priority: ${warn[0].t.charAt(0).toLowerCase()+warn[0].t.slice(1)}.`:'You\'re on track. Keep beating last time on every lift.';
   let h=`<div class="chead"><img src="icon.svg" alt="" width="64" height="64"><div><h1 style="margin:0">Coach Greg</h1><p class="${warn.length?'shiny':''}" style="margin:2px 0 0">${esc(head)}</p></div></div>`;
@@ -1161,7 +1165,7 @@ function renderCoach(){
    h+=`<div class="bento"><div class="bt big">${ring(Math.min(w28,16),16,`<span data-count="${w28}">${w28}</span>`,96)}<span>Workouts, last 4 weeks</span></div><div class="bt"><b><span data-count="${up}">${up}</span><i>/${fc.length||lifts.length}</i></b><span>Lifts climbing</span></div><div class="bt"><b><span data-count="${wk}">${wk}</span><i>/${Object.keys(R).length}</i></b><span>Days this week</span></div></div>`}
   if(!LS.get('gymlog.onb',null)||LS.get('gymlog.onb').skipped)h+=`<ul class="group lrows"><li><button class="lrow" data-ob="open"><span class="li">${ic('spark')}</span><span class="rt"><b>Build a plan for me</b><small>Goal, days, equipment</small></span>${ic('chev',18)}</button></li></ul>`;
   h+=askGreg();
-  if(prog)h+=`<section class="panel"><b>You're on ${esc(PROG[prog]?PROG[prog].name:prog==='ai'?'a Coach Greg AI plan':'a Greggy plan')}</b><p class="small muted" style="margin:4px 0 10px">Your trainer's plan is saved.</p><button class="btn ghost" data-coach="restore">Restore trainer plan</button></section>`;
+  if(prog&&LS.get('gymlog.trainerplan',null))h+=`<section class="panel"><b>You're on ${esc(PROG[prog]?PROG[prog].name:prog==='ai'?'a Coach Greg AI plan':'a Greggy plan')}</b><p class="small muted" style="margin:4px 0 10px">Your previous plan is saved.</p><button class="btn ghost" data-coach="restore">Restore previous plan</button></section>`;
   if(nx){const ex=nx.r.ex.filter(e=>e.t==='w'||e.t==='bw');
     h+=`<section class="panel"><h2 style="margin:0 0 2px">${nx.i===0?'Today':nx.i===1?'Tomorrow':DAYS[nx.r.day]}: ${esc(nx.r.name)}</h2><p class="small muted" style="margin:0 0 8px">Weights to aim for, from your last sessions.</p><ul class="cnext">${ex.map(e=>{const p=prevFor(e.n),g=goalCalc(e.n,e.t,p||e.sets.map(s=>({kg:s[0],reps:s[1]}))),fc=e.t==='w'?forecast(e.n):null,stk=stalled(e.n,e.t);
       return `<li><div><b>${esc(e.n)}</b><span class="small muted">${g?esc(g.why):'First time: pick a weight you can do 8–12 reps with.'}</span></div><div class="cgoal"><b>${g?esc(goalTxt(e.t,g)):'–'}</b>${stk?'<span class="tag warn">stuck</span>':fc&&fc.pm>=1?`<span class="tag up">+${Math.round(fc.pm)}%/mo</span>`:''}</div></li>`}).join('')}</ul><button class="btn full shim" data-start="${nx.rid}">Start ${esc(nx.r.name)}</button></section>`}
@@ -1243,7 +1247,7 @@ function finish(){
   const a=S.active;
   const ex=a.ex.map(e=>({n:e.n,t:e.t,...(e.t==='w'?{u:e.u||curU(e.n)}:{}),sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg===''?null:+s.kg,reps:s.reps===''?null:+s.reps,...(s.f?{f:s.f}:{}),...(s.pr?{pr:1}:{})}))})).filter(e=>e.sets.length);
   if(!ex.length){msg='Tick at least one set as done before finishing.';render();return}
-  if(R[a.rid]&&R[a.rid].abs&&!ex.some(e=>isAbs(e.n))&&!armAbs){armAbs=true;msg='Abs are mandatory today and none are ticked yet. Do them now, or tap Finish again to finish anyway.';render();window.scrollTo({top:0,behavior:'smooth'});vib([30,60,30]);return}
+  if(R[a.rid]&&R[a.rid].abs&&!ex.some(e=>isAbs(e.n))&&!armAbs){armAbs=true;msg='Abs are in the plan today and none are ticked yet. Do them now, or tap Finish again to finish anyway.';render();window.scrollTo({top:0,behavior:'smooth'});vib([30,60,30]);return}
   {const tot=a.ex.reduce((x,e)=>x+e.sets.length,0),dn=a.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0);
    if(dn<tot&&dn/tot<0.6&&!armFin){armFin=true;msg=`You logged ${dn} of ${tot} sets. Keep going, or tap Finish again to save what you did.`;render();window.scrollTo({top:0,behavior:'smooth'});vib([30,60,30]);return}}
   armAbs=false;armFin=false;
@@ -1283,7 +1287,7 @@ document.addEventListener('click',ev=>{
     if(d.es){const [i,dd]=d.es.split('|').map(Number),e=r.ex[i];if(dd>0&&e.sets.length<6)e.sets.push(e.t==='time'?[null,45]:[null,null]);if(dd<0&&e.sets.length>1)e.sets.pop();saveR();render();return}
     if(d.ed){const i=+d.ed;if(armEd!==i){armEd=i;render();return}armEd=null;r.ex.splice(i,1);saveR();render();toast('Removed');return}
     if(b.id==='edadd'){const v=$('edname').value.trim();if(!v)return;const tp=TYPE[v]||{n:v,t:'w',rest:90,sets:[[null,null],[null,null]],note:''};r.ex.push(JSON.parse(JSON.stringify({...tp,n:v,sets:tp.sets.map(x=>[null,x[1]&&tp.t!=='w'&&tp.t!=='bw'?x[1]:null])})));saveR();render();toast('Added '+v);return}
-    if(b.id==='edreset'){if(!armReset){armReset=true;render();return}armReset=false;R[S.ed]=JSON.parse(JSON.stringify(DEF[S.ed]));saveR();render();toast('Reset to the original plan');return}
+    if(b.id==='edreset'){if(!armReset){armReset=true;render();return}armReset=false;if(!DEF[S.ed])return;R[S.ed]=JSON.parse(JSON.stringify(DEF[S.ed]));saveR();render();toast('Reset to the original plan');return}
   }
   if(d.start){start(d.start);return}
   if(d.chk&&a){const [ei,si]=d.chk.split('-').map(Number),e=a.ex[ei],s=e.sets[si];
@@ -1327,7 +1331,7 @@ document.addEventListener('click',ev=>{
     else if(ty==='prog'){S.cprog=p[0];render();window.scrollTo(0,0);return}
     else if(ty==='progx'){S.cprog=null;if(S.cprogFrom){S.cprogFrom=null;go('workout');return}render();return}
     else if(ty==='apply'){const P=PROG[p[0]];if(!P)return;if(!applyPlan(p[0],P.R()))return;toast(`Switched to ${P.name}`);if(S.cprogFrom){S.cprogFrom=null;S.cprog=null;go('workout');return}window.scrollTo(0,0)}
-    else if(ty==='restore'){if(S.active){toast('Finish or discard your current workout first');return}const tp=LS.get('gymlog.trainerplan',null);if(tp){for(const k of Object.keys(R))delete R[k];Object.assign(R,tp);localStorage.removeItem('gymlog.program');localStorage.removeItem('gymlog.trainerplan');localStorage.removeItem('gymlog.tgt');syncTgt();saveR();toast("Trainer's plan restored")}}
+    else if(ty==='restore'){if(S.active){toast('Finish or discard your current workout first');return}const tp=LS.get('gymlog.trainerplan',null);if(tp){for(const k of Object.keys(R))delete R[k];Object.assign(R,tp);localStorage.removeItem('gymlog.program');localStorage.removeItem('gymlog.trainerplan');localStorage.removeItem('gymlog.tgt');syncTgt();saveR();toast('Previous plan restored')}}
     if(d.coachk&&ty!=='prog'){const D=LS.get('gymlog.coachdis',{});D[d.coachk]=Date.now()+21*864e5;LS.set('gymlog.coachdis',D)}
     render();return}
   if(d.coachx){const D=LS.get('gymlog.coachdis',{});D[d.coachx]=Date.now()+14*864e5;LS.set('gymlog.coachdis',D);render();toast('Hidden for 2 weeks');return}
