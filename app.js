@@ -40,14 +40,14 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=25;
+const APPV=26;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip)return null;const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
 let MEAS=LS.get('gymlog.meas',[]),DL=Object.assign({until:0,snooze:0,last:0},LS.get('gymlog.deload',{}));
 const isAbs=n=>(F[n]&&F[n].m==='abdominals')||/crunch|leg raise|plank|sit.?up|ab wheel/i.test(n);
 const deloadOn=()=>Date.now()<DL.until;
-let armAbs=false;
+let armAbs=false,armFin=false;
 let NOTES=LS.get('gymlog.notes',{});S.ptab='over';S.wtab='plan';S.scr={};S.hv='list';S.noteEd=null;
 if(S.active)S.view='workout';
 
@@ -79,7 +79,7 @@ function goalBase(n,t,prev){
 const goalTxt=(t,g)=>t==='w'?(g.u==='pin'?`${plTxt(g.kg)} × ${g.reps}`:`${g.kg} kg × ${g.reps}`):t==='bw'?(g.kg?`+${g.kg} kg × `:'')+`${g.reps} reps`:`${g.reps} sec`;
 function sessions(name,excl){const u=curU(name);return workouts.filter(w=>w.id!==excl&&!w.deload).map(w=>({w,e:(w.ex||[]).find(e=>e.n===name)})).filter(x=>x.e&&x.e.sets&&x.e.sets.length&&(x.e.t!=='w'||(x.e.u||'kg')===u))}
 function prevFor(name){const s=sessions(name)[0];return s?s.e.sets:null}
-function stalled(name,t){const ss=sessions(name).slice(0,3);if(ss.length<3)return false;const sc=ss.map(x=>score(t,topSet(t,x.e.sets)));return sc[0]<=sc[2]}
+function stalled(name,t){if(t==='steps')return false;const ss=sessions(name).slice(0,3);if(ss.length<3)return false;const sc=ss.map(x=>score(t,topSet(t,x.e.sets)));return sc[0]<=sc[2]}
 function warmup(n,g){if(curU(n)==='pin')return '';if(!g||g.kg==null||RR0(n)[0]!==6||g.kg<20)return '';return [[.5,10],[.7,5],[.85,2]].map(([p,r])=>`${Math.max(r25(g.kg*p),BAR.includes(n)?20:2.5)}×${r}`).join(' · ')}
 function plates(kg){let side=(kg-20)/2;if(side<0)return '';const out=[];for(const p of [25,20,15,10,5,2.5,1.25]){while(side>=p-1e-9){out.push(p);side-=p}}return out.length?out.join(' + '):'empty bar'}
 function exState(n,t,rest,note,template){
@@ -516,19 +516,23 @@ function renderSummary(w){
   let up=0,cmp=0,prs=0;const miss=[];
   const items=w.ex.map(e=>{
     const ss=sessions(e.n,w.id).filter(x=>x.w.start<w.start),cur=topSet(e.t,e.sets);
-    if(e.t==='steps')return `<li><span class="eq">·</span><span>${esc(e.n)}</span><span class="v">${(cur?.reps||0).toLocaleString()} steps</span></li>`;
+    if(e.t==='steps')return `<li><span class="eq">${ic('check',14)}</span><span>${esc(e.n)}</span><span class="v">${(cur?.reps||0).toLocaleString()} steps</span></li>`;
     if(!ss.length)return `<li><span class="eq">★</span><span>${esc(e.n)} <span class="muted small">first time logged</span></span><span class="v">${cur?esc(setTxt(e,cur)):''}</span></li>`;
     const last=topSet(e.t,ss[0].e.sets),a=score(e.t,cur),b=score(e.t,last),best=Math.max(...ss.map(x=>score(e.t,topSet(e.t,x.e.sets))));
     cmp++;const cls=trend(e.t,e.n,cur,last,a,b);if(cls==='up')up++;else miss.push(e.n);const pr=a>best+0.001;if(pr)prs++;
     return `<li><span class="${cls}">${cls==='up'?'▲':cls==='dn'?'▼':'='}</span><span>${esc(e.n)}${pr?'<span class="pr">New best</span>':''}<br><span class="muted small">${last?esc(setTxt(e,last)):'–'} → ${cur?esc(setTxt(e,cur)):'–'}</span></span><span class="v ${cls}">${esc(diffTxt(e.t,cur,last))}</span></li>`;
   }).join('');
   let coach;
-  if(!cmp)coach='First session for these exercises. Next time every exercise gets a goal so you always beat this.';
+  const fresh=w.ex.some(e=>e.t!=='steps'&&!sessions(e.n,w.id).some(x=>x.w.start<w.start));
+  if(!cmp)coach=fresh?'First time logging these. Next time every exercise gets a goal so you can beat this.':'Logged. Lift sets next time to see how you compare with last time.';
   else if(up===cmp)coach=`You beat last time on all ${cmp} exercises. That is progressive overload done right.`;
   else coach=`You progressed on ${up} of ${cmp} exercises. Next time, beat ${miss.slice(0,3).join(', ')}${miss.length>3?' and the rest':''} by 1 rep or 2.5 kg.`;
   S._celebrate=prs>0||(cmp&&up===cmp);
   return `<div class="sumhead" style="background:${C[w.col]};color:${isLt(w.col)?'#15171a':'#fff'}"><h1>${esc(w.name)} done</h1><p>${dstr(w.start)} · ${fmtT((w.end-w.start)/1000)}${prs?` · ${prs} new best${prs>1?'s':''}`:''}</p></div>
-  <div class="figs"><div><div class="muted small">Sets</div><div class="big" data-count="${st.sets}">${st.sets}</div></div><div><div class="muted small">Volume</div><div class="big"><span data-count="${st.vol}">${st.vol.toLocaleString()}</span> kg</div>${pv?`<div class="small ${st.vol>=pv?'up':'dn'}">${st.vol>=pv?'+':''}${Math.round((st.vol-pv)/pv*100)}% vs last ${esc(w.name)}</div>`:''}</div><div><div class="muted small">Progressed</div><div class="big">${up} <span class="small muted">of ${cmp}</span></div></div></div>
+  ${(()=>{const tl=[['Sets',`<span data-count="${st.sets}">${st.sets}</span>`,'']];
+    if(st.vol)tl.push(['Volume',`<span data-count="${st.vol}">${st.vol.toLocaleString()}</span><small> kg</small>`,pv&&st.sets>=stats(prevR).sets*0.6?`<em class="${st.vol>=pv?'up':'dn'}">${st.vol>=pv?'+':''}${Math.round((st.vol-pv)/pv*100)}% vs last time</em>`:'']);
+    if(cmp)tl.push(['Progressed',`${up}<small> of ${cmp}</small>`,'']);else{const stp=w.ex.filter(e=>e.t==='steps').reduce((x,e)=>x+(topSet('steps',e.sets)?.reps||0),0);if(stp)tl.push(['Steps',stp.toLocaleString(),''])}
+    return `<div class="xtiles sumt" style="--n:${tl.length}">${tl.map(([k,v,x])=>`<div><span>${k}</span><b>${v}</b>${x}</div>`).join('')}</div>`})()}
   <p class="coach">${esc(coach)}</p>${(()=>{const sh=w.ex.filter(e=>e.sets.some(x=>x.f==='r')).map(e=>e.n);return sh.length?`<p class="coach warn">You stopped short of failure on ${esc(sh.join(', '))}. Next time the goal asks you to push those to real failure.</p>`:''})()}${w.deload?'<p class="coach">Deload workout. These sets don\'t count toward your records or next goals.</p>':''}<h2>Today vs last time</h2><ul class="prog">${items}</ul>
   <section class="panel" style="margin-top:20px">${weekInsights()}</section>${prs&&Date.now()-LS.get('gymlog.lastbk',0)>3*864e5?`<section class="panel nag" style="margin-top:16px"><b>New record. Back it up?</b><p class="small muted" style="margin:4px 0 10px">Your logs only live on this phone. Save a copy so a lost or reset phone never costs you this.</p><button class="btn" id="savebk">Save backup</button></section>`:''}<div class="row2 sumbtns"><button class="btn ghost" id="sharecard">Share card</button><button class="btn" id="sumdone">Done</button></div>`;
 }
@@ -769,7 +773,7 @@ function fslide(a,ei){
   if(g)h+=`<div class="goal"><span>Goal today</span><b>${esc(goalTxt(e.t,g))}</b><span class="muted">${esc(g.why)}</span></div>`;
   if(wu)h+=`<div class="wu"><span class="wul">Warm-up</span>${wu.split(' · ').map(x=>`<span class="wuc">${x}</span>`).join('<span class="wua">›</span>')}</div>`;
   if(pl)h+=`<div class="wu"><span class="wul">Plates each side</span><span class="wuc">${pl}</span></div>`;
-  if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. Lower the weight slowly and make the last rep true failure.</p>`;
+  if(stalled(e.n,e.t))h+=`<p class="stall">Stuck for 3 sessions. ${e.t==='time'?'Add 5 seconds, or move to a harder version.':e.t==='bw'&&!(e.sets||[]).some(x=>x&&x.kg)?'Lower slowly over 3 seconds and take the last set to true failure.':'Lower the weight slowly and make the last rep true failure.'}</p>`;
   if(!g&&e.t==='w'&&!sessions(e.n).length)h+=`<p class="note">First time on ${esc(e.n)}. Pick a ${e.u==='pin'?'plate count':'weight'} you can lift for 8–12 reps, then go to failure.</p>`;
   {const rs=restSug(e);if(rs)h+=`<div class="rsug"><span>Rest timer ${mmss(e.rest)}. You usually rest about <b>${mmss(rs)}</b>.</span><button class="chip sm" data-restuse="${ei}|${rs}">Use ${mmss(rs)}</button></div>`}
   h+=`<div class="sth ${e.t==='w'||e.t==='bw'?'':'nokg'}" aria-hidden="true"><span>SET</span><span>PREVIOUS</span>${e.t==='w'||e.t==='bw'?`<span>${e.t==='w'?(e.u==='pin'?'PLATE':'KG'):'+KG'}</span>`:''}<span>${e.t==='time'?'SEC':e.t==='steps'?'STEPS':'REPS'}</span><span></span></div><ol class="fsets ${e.t==='w'||e.t==='bw'?'':'nokg'}">${e.sets.map((x,i)=>{const dn=x.done,wt=e.t==='w'||e.t==='bw',tm=e.t==='time',raw=(dn&&(wt||tm))?1:0;return `<li class="${dn?'done':''} ${i===si?'cur':''}">${dn&&(e.t==='w'||e.t==='bw')?`<button class="snum ${x.f==='r'?'left':''}" data-rl="${ei}-${i}" aria-label="Set ${i+1}, tap to change effort">${i+1}</button>`:`<span class="snum">${i+1}</span>`}<span class="pv">${prevTxt(e.prev[i],e.t)!=='–'?esc(prevTxt(e.prev[i],e.t)):'–'}</span>${wt?`<span class="cv">${raw?(x.kg===''?'–':esc(x.kg)):'–'}</span>`:''}<span class="cv">${dn?(wt||tm?(x.reps===''?'–':esc(x.reps)):esc(setTxt(e,{kg:x.kg===''?null:+x.kg,reps:x.reps===''?null:+x.reps}))):i===si?'<i class="now">now</i>':'–'}${x.pr?'<span class="prb">PR</span>':''}${x.f==='r'?'<span class="fb r">+2</span>':''}</span>${dn?`<button class="tick on" data-chk="${ei}-${i}" aria-label="Undo set ${i+1}">${ic('check',16)}</button>`:'<span class="tick"></span>'}</li>`}).join('')}</ol>`;
@@ -983,7 +987,7 @@ function renderOnb(){
   if(last&&!o.plan)o.plan=genPlan(a);
   const pct=Math.round((o.i+1)/OBS.length*100);
   const cont=last?`<button class="btn full" data-ob="apply">Use this plan</button>`:`<button class="btn full" data-ob="next" ${obOk(s,a)?'':'disabled'}>${s==='welcome'?'Get started':s==='health'&&a.h.some(x=>x==='y')?'I understand, continue':s==='focus'||s==='body'?'Continue':'Continue'}</button>`;
-  return `<div class="ob"><div class="obtop"><button class="obback" data-ob="${first?'close':'prev'}" aria-label="${first?'Close':'Back'}">${ic('chev',22)}</button><div class="obbar" role="progressbar" aria-valuemin="0" aria-valuemax="${OBS.length}" aria-valuenow="${o.i+1}" aria-label="Step ${o.i+1} of ${OBS.length}"><i style="width:${pct}%"></i></div><button class="obskip" data-ob="skip">Skip</button></div>
+  return `<div class="ob"><div class="obtop"><button class="obback" data-ob="${first?'close':'prev'}" aria-label="${first?'Close':'Back'}">${ic('chev',22)}</button><div class="obbar" role="progressbar" aria-valuemin="0" aria-valuemax="${OBS.length}" aria-valuenow="${o.i+1}" aria-label="Step ${o.i+1} of ${OBS.length}"><i style="width:${pct}%"></i></div><button class="obskip" data-ob="skip">${(LS.get('gymlog.onb',null)||{}).done?'Cancel':'Skip'}</button></div>
   <h1 class="obh">${esc(s==='welcome'&&a.name?'Hi '+a.name:t)}</h1><p class="obs">${esc(sub)}</p><div class="obbody">${obBody(s,a)}</div>
   <div class="obfoot">${cont}${s==='plan'?'<button class="btn ghost full" data-ob="redo">Change my answers</button>':s==='body'||s==='focus'?'<button class="obtxt" data-ob="next">Skip this question</button>':''}</div></div>`}
 function applyPlan(key,rts,tgt){
@@ -1089,7 +1093,7 @@ document.addEventListener('click',ev=>{
   if(ty==='next'){o.i=Math.min(OBS.length-1,o.i+1);if(OBS[o.i]==='plan')o.plan=genPlan(a);render();window.scrollTo(0,0);return}
   if(ty==='prev'){o.i=Math.max(0,o.i-1);render();window.scrollTo(0,0);return}
   if(ty==='redo'){o.i=3;render();window.scrollTo(0,0);return}
-  if(ty==='close'||ty==='skip'){if(ty==='skip'&&!LS.get('gymlog.onb',null))obFinish(true);S.ob=null;go('week');return}
+  if(ty==='close'||ty==='skip'){const first=!LS.get('gymlog.onb',null);if(ty==='skip'&&first)obFinish(true);S.ob=null;if(first)go('week');else back('week');return}
   if(ty==='apply'){const P=o.plan||genPlan(a);if(!applyPlan(P.ai?'ai':'gen',P.routines,P.tgt))return;obFinish(false);toast(`Switched to ${P.name}`);go('week')}
 });
 
@@ -1116,17 +1120,17 @@ function coachFindings(){
   // attendance → program
   const prog=LS.get('gymlog.program',null),planDays=Object.keys(R).length,liftDays=Object.values(R).filter(r=>r.ex.some(e=>e.t==='w')).length;
   if(histSpan()>=21){const wk=Math.min(4,histSpan()/7),per=workouts.filter(w=>w.start>=now-wk*7*864e5).length/wk;
-    if(per<liftDays-1.2){const k=per<3.5?'fb3':'ul4';if(prog!==k)add({k:'prog-'+k,pri:1,lvl:'warn',t:`You train ${r1(per)} days a week, not ${planDays}`,b:`When days get skipped, some muscles go two weeks untrained. The ${PROG[k].name} plan fits your real week (${PROG[k].days}) and still hits every muscle twice. Your trainer plan is saved so you can switch back anytime.`,a:{l:'Preview this plan',d:'prog|'+k}})}}
+    if(per<liftDays-1.2){const k=per<3.5?'fb3':'ul4';if(prog!==k)add({k:'prog-'+k,pri:1,lvl:'warn',t:`You train ${f1(per)} days a week, not ${planDays}`,b:`When days get skipped, some muscles go two weeks untrained. The ${PROG[k].name} plan fits your real week (${PROG[k].days}) and still hits every muscle twice. Your trainer plan is saved so you can switch back anytime.`,a:{l:'Preview this plan',d:'prog|'+k}})}}
   // volume per muscle
   for(const [g,[lo,hi]] of Object.entries(TGT)){const v=src[g]||0;
     if(v<lo){const c=planEx(g).filter(x=>x.e.t==='w'||x.e.t==='bw').sort((a,b)=>a.e.sets.length-b.e.sets.length)[0];
-      if(c)add({k:'lo-'+g,pri:4,lvl:'warn',t:`${g}: only ${r1(v)} sets a week`,b:`Aim for ${lo}–${hi} hard sets a week on ${g.toLowerCase()} to grow them. ${srcTxt[0].toUpperCase()+srcTxt.slice(1)} ${r1(v)}. Add one set to ${c.e.n} on ${DAYS[c.r.day]}.`,a:{l:`Add a set to ${c.e.n}`,d:`addset|${c.rid}|${c.e.n}`}});
-      else{const rid=(GHOME[g]||[]).find(x=>R[x]),cand=Object.keys(F).find(n=>grpOf(n)===g&&!inPlan(n));if(rid&&cand)add({k:'lo-'+g,pri:4,lvl:'warn',t:`${g}: only ${r1(v)} sets a week`,b:`Nothing in your plan trains ${g.toLowerCase()} directly. Add ${cand} to ${R[rid].name} (${DAYS[R[rid].day]}).`,a:{l:`Add ${cand}`,d:`addex|${rid}|${cand}`}})}}
-    else if(v>hi+2){const c=planEx(g).filter(x=>x.e.sets.length>1).sort((a,b)=>b.e.sets.length-a.e.sets.length)[0];if(c)add({k:'hi-'+g,pri:7,lvl:'info',t:`${g}: ${r1(v)} sets a week`,b:`That's above ${hi}. Sets past that mostly add fatigue, not muscle. Drop one set from ${c.e.n}.`,a:{l:`Remove a set from ${c.e.n}`,d:`rmset|${c.rid}|${c.e.n}`}})}}
+      if(c)add({k:'lo-'+g,pri:4,lvl:'warn',t:`${g}: only ${Math.round(v)} sets a week`,b:`Aim for ${lo}–${hi} hard sets a week on ${g.toLowerCase()} to grow them. ${srcTxt[0].toUpperCase()+srcTxt.slice(1)} ${Math.round(v)}. Add one set to ${c.e.n} on ${DAYS[c.r.day]}.`,a:{l:`Add a set to ${c.e.n}`,d:`addset|${c.rid}|${c.e.n}`}});
+      else{const rid=(GHOME[g]||[]).find(x=>R[x]),cand=Object.keys(F).find(n=>grpOf(n)===g&&!inPlan(n));if(rid&&cand)add({k:'lo-'+g,pri:4,lvl:'warn',t:`${g}: only ${Math.round(v)} sets a week`,b:`Nothing in your plan trains ${g.toLowerCase()} directly. Add ${cand} to ${R[rid].name} (${DAYS[R[rid].day]}).`,a:{l:`Add ${cand}`,d:`addex|${rid}|${cand}`}})}}
+    else if(v>hi+2){const c=planEx(g).filter(x=>x.e.sets.length>1).sort((a,b)=>b.e.sets.length-a.e.sets.length)[0];if(c)add({k:'hi-'+g,pri:7,lvl:'info',t:`${g}: ${Math.round(v)} sets a week`,b:`That's above ${hi}. Sets past that mostly add fatigue, not muscle. Drop one set from ${c.e.n}.`,a:{l:`Remove a set from ${c.e.n}`,d:`rmset|${c.rid}|${c.e.n}`}})}}
   // balance
   for(const [A,B] of [['Chest','Back'],['Quads','Hamstrings'],['Biceps','Triceps']]){const va=src[A]||0,vb=src[B]||0,mx=Math.max(va,vb),mn=Math.min(va,vb),lag=va<vb?A:B,big=lag===A?B:A;
     if(mx>=6&&mn/mx<0.7&&!out.some(f=>f.k==='lo-'+lag)){const c=planEx(lag).filter(x=>x.e.t==='w'||x.e.t==='bw').sort((a,b)=>a.e.sets.length-b.e.sets.length)[0];
-      add({k:'bal-'+A,pri:2,lvl:'warn',t:`${lag} is behind ${big}`,b:`${lag} gets ${Math.round(mn/mx*100)}% of the sets ${big.toLowerCase()} gets (${r1(mn)} vs ${r1(mx)} a week). Uneven pairs stall lifts and pull posture out of line.${c?` Add a set to ${c.e.n}.`:''}`,a:c?{l:`Add a set to ${c.e.n}`,d:`addset|${c.rid}|${c.e.n}`}:null})}}
+      add({k:'bal-'+A,pri:2,lvl:'warn',t:`${lag} is behind ${big}`,b:`${lag} gets ${Math.round(mn/mx*100)}% of the sets ${big.toLowerCase()} gets (${f1(mn)} vs ${f1(mx)} a week). Uneven pairs stall lifts and pull posture out of line.${c?` Add a set to ${c.e.n}.`:''}`,a:c?{l:`Add a set to ${c.e.n}`,d:`addset|${c.rid}|${c.e.n}`}:null})}}
   // stuck lifts
   {const sw=st.map(n=>{const rid=ridOf(n),alt=(ALT[n]||[]).find(x=>!R[rid].ex.some(e=>e.n===x));return {n,rid,alt}});
     if(sw.length&&sw.length<=2)for(const x of sw)add({k:'st-'+x.n,pri:3,lvl:'warn',t:`${x.n} is stuck`,b:`No progress in 3 sessions. Either drop the weight about 10% and climb back with slower, stricter reps, or rotate${x.alt?` to ${x.alt}`:''} for 4–6 weeks.`,a:x.alt?{l:`Swap to ${x.alt}`,d:`swap|${x.rid}|${x.n}|${x.alt}`}:null});
@@ -1198,7 +1202,7 @@ function renderReport(k){
   let h=`<button class="back" data-back="progress">← Back</button><h1 style="margin:2px 0 4px">${mName(k)}</h1><p class="muted small" style="margin:0 0 14px">Monthly report</p>`;
   if(!ws.length)return h+'<div class="empty">No workouts this month.</div>';
   const st=ws.reduce((a,w)=>{const x=stats(w);a.sets+=x.sets;a.vol+=x.vol;return a},{sets:0,vol:0});
-  const days=new Date(+k.slice(0,4),+k.slice(5),0).getDate(),wks=days/7;
+  const nowD=new Date(),cur=nowD.getFullYear()===+k.slice(0,4)&&nowD.getMonth()+1===+k.slice(5),days=cur?nowD.getDate():new Date(+k.slice(0,4),+k.slice(5),0).getDate(),wks=Math.max(1,days/7);
   const absD=new Set(ws.filter(w=>w.ex.some(e=>isAbs(e.n))).map(w=>new Date(w.start).toDateString())).size,absGoal=Math.round(absDayTxt().length*wks);
   // records + strength change
   const recs=[],chg=[];const names=[...new Set(ws.flatMap(w=>w.ex.filter(e=>e.t==='w'||e.t==='bw').map(e=>e.n)))];
@@ -1213,7 +1217,7 @@ function renderReport(k){
   const bw=S.bw.filter(x=>x.d.startsWith(k)),ms=MEAS.filter(x=>x.d.startsWith(k));
   const mus={};for(const w of ws)for(const e of w.ex){const m=F[e.n]?F[e.n].m:null;if(m&&m!=='cardio')mus[m]=(mus[m]||0)+e.sets.length}
   const mr=Object.entries(mus).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...mr.map(x=>x[1]));
-  const up=chg.filter(x=>x.p>0).length,verdict=ws.length>=wks*4?`Strong month: ${ws.length} workouts.`:ws.length>=wks*2.5?`Decent month: ${ws.length} workouts.`:`Light month: ${ws.length} workouts. Aim for 4+ a week.`;
+  const up=chg.filter(x=>x.p>0).length,pace=ws.length/wks,verdict=cur?(pace>=4?`Strong start: ${ws.length} workouts so far.`:pace>=2.5?`Steady so far: ${ws.length} workouts this month.`:`Slow start: ${ws.length} workouts so far. Aim for 4 a week.`):pace>=4?`Strong month: ${ws.length} workouts.`:pace>=2.5?`Decent month: ${ws.length} workouts.`:`Light month: ${ws.length} workouts. Aim for 4+ a week.`;
   h+=`<div class="figs"><div><div class="muted small">Workouts</div><div class="big">${ws.length}</div><div class="small muted">${(ws.length/wks).toFixed(1)} a week</div></div><div><div class="muted small">Records</div><div class="big" style="color:#f5c542">${recs.length}</div></div><div><div class="muted small">Sets</div><div class="big">${st.sets}</div></div><div><div class="muted small">Abs days</div><div class="big">${absD}<span class="small muted"> / ${absGoal}</span></div></div></div>
   <p class="coach">${esc(verdict)} ${chg.length?`You got stronger on ${up} of ${chg.length} lifts.`:''}</p>`;
   if(chg.length)h+=`<section class="panel"><h2>Strength change</h2><ul class="rchg">${chg.slice(0,10).map(x=>`<li><span>${esc(x.n)}</span><span class="small muted">${esc(x.from)} → ${esc(x.to)}</span><b class="${x.p>0?'up':x.p<0?'dn':''}">${x.p>0?'+':''}${x.p}%</b></li>`).join('')}</ul></section>`;
@@ -1229,8 +1233,8 @@ function renderReport(k){
 /* ---------- actions ---------- */
 let saveT=null;
 function persistDraft(){clearTimeout(saveT);saveT=setTimeout(()=>LS.set('gymlog.active',S.active),250)}
-function start(id){armAbs=false;
-  if(!S.active&&id!=='quick'&&SET.ready&&!RD[today()]){S.rdFor=id;S.rq={};go('ready');return}
+function start(id){armAbs=false;armFin=false;
+  if(!S.active&&id!=='quick'&&SET.ready&&!RD[today()]&&R[id]&&R[id].ex.some(e=>e.t==='w'||e.t==='bw')){S.rdFor=id;S.rq={};go('ready');return}
   if(S.active&&S.active.rid!==id){msg='Finish or discard the current workout first.';go('workout');return}
   if(!S.active)S.active=newSession(id);
   msg='';persistDraft();keepAwake(true);go('workout');
@@ -1240,7 +1244,9 @@ function finish(){
   const ex=a.ex.map(e=>({n:e.n,t:e.t,...(e.t==='w'?{u:e.u||curU(e.n)}:{}),sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg===''?null:+s.kg,reps:s.reps===''?null:+s.reps,...(s.f?{f:s.f}:{}),...(s.pr?{pr:1}:{})}))})).filter(e=>e.sets.length);
   if(!ex.length){msg='Tick at least one set as done before finishing.';render();return}
   if(R[a.rid]&&R[a.rid].abs&&!ex.some(e=>isAbs(e.n))&&!armAbs){armAbs=true;msg='Abs are mandatory today and none are ticked yet. Do them now, or tap Finish again to finish anyway.';render();window.scrollTo({top:0,behavior:'smooth'});vib([30,60,30]);return}
-  armAbs=false;
+  {const tot=a.ex.reduce((x,e)=>x+e.sets.length,0),dn=a.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0);
+   if(dn<tot&&dn/tot<0.6&&!armFin){armFin=true;msg=`You logged ${dn} of ${tot} sets. Keep going, or tap Finish again to save what you did.`;render();window.scrollTo({top:0,behavior:'smooth'});vib([30,60,30]);return}}
+  armAbs=false;armFin=false;
   const w={id:a.id,rid:a.rid,name:a.name,col:a.col,start:a.start,end:Date.now(),ex};if(deloadOn())w.deload=true;
   S.sumW=w;S._celebrate=false;
   S.active=null;S.rest=null;msg='';LS.set('gymlog.active',null);LS.set('gymlog.rest',null);keepAwake(false);
