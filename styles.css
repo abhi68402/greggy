@@ -1195,3 +1195,15 @@ h1,h2,h3,.dot,.clock,.rest .t,.goal b,.wkdays span,.pvlist li::before,.rq5 butto
 .xtiles>div>em{display:block;margin-top:2px}
 .sumt b{font-size:clamp(18px,5.4vw,22px);overflow:visible;text-overflow:clip}
 .sumt[style*="--n:3"]{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.9fr)}
+
+/* v28 restore link on the welcome step */
+.obrs{display:block;margin-top:22px;padding:12px 0;text-align:center;font:500 15px var(--sys);color:var(--soft);cursor:pointer}
+.obrs b{color:var(--acc);font-weight:600}
+
+/* v28 simpler sub-menus: one control row, quiet secondary options */
+.xbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 4px 2px}
+.xbar .xcnt{margin:0}
+.xsortl{display:flex;align-items:center;gap:6px;font:500 13px var(--sys);color:var(--soft)}
+.xsortl select{appearance:none;-webkit-appearance:none;border:0;background:var(--card);color:var(--ink);font:600 14px var(--sys);padding:8px 28px 8px 12px;border-radius:10px;min-height:36px;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.hvt{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--card);color:var(--acc);font:600 14px var(--sys);padding:8px 12px;border-radius:10px;min-height:36px;cursor:pointer}
+.hvt .ic{color:var(--acc)}
