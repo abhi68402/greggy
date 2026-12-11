@@ -44,7 +44,7 @@ const plTxt=k=>`${k??0} plate${k==1?'':'s'}`;
 function normU(){let ch=false;for(const w of workouts)for(const e of w.ex||[])if(e.t==='w'&&!e.u){e.u='kg';ch=true}if(ch)LS.set('gymlog.workouts',workouts)}
 normU();
 let armDel=null,armDiscard=false,msg='',armReset=false,armEd=null;
-const APPV=29;
+const APPV=30;
 let RD=LS.get('gymlog.ready',{});S.rq={};S.fi=null;
 const rdLevel=()=>{const r=RD[today()];if(!r||r.skip){const X=readinessC();return X&&X.sc<45?'low':null}const v=(r.sleep+r.sore+r.energy)/3;return v<=2.3?'low':v>=4.3?'high':'ok'};
 const WG={maintain:{lo:-0.25,hi:0.25,kc:0,l:'Maintain'},bulk:{lo:0.15,hi:0.5,kc:250,l:'Lean bulk'},cut:{lo:-0.75,hi:-0.25,kc:-400,l:'Cut'}};
@@ -618,8 +618,8 @@ function renderRest(){
   const left=(r.end-Date.now())/1000;
   if(left<=10.5&&left>1&&!r.v10&&r.total>15){r.v10=1;say('10 seconds')}
   if(left<=0){S.rest=null;LS.set('gymlog.rest',null);say(nextSay());beep();vib([200,100,200]);el.innerHTML='';el.className='';toast('Rest over. Next set!');restAlert();return}
-  el.className='rest';
-  el.innerHTML=`<div class="in"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="4"/><circle cx="22" cy="22" r="19" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${2*Math.PI*19}" stroke-dashoffset="${2*Math.PI*19*(1-Math.max(0,Math.min(1,left/r.total)))}" transform="rotate(-90 22 22)"/></svg><span class="small">Rest</span><span class="t">${fmtT(left)}</span><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="skip">Skip</button></div>`;
+  const nl=nextLine();el.className='rest'+(nl?' nx':'');
+  el.innerHTML=`${nl?`<div class="rnx">${esc(nl)}</div>`:''}<div class="in"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="4"/><circle cx="22" cy="22" r="19" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${2*Math.PI*19}" stroke-dashoffset="${2*Math.PI*19*(1-Math.max(0,Math.min(1,left/r.total)))}" transform="rotate(-90 22 22)"/></svg><span class="small">Rest</span><span class="t">${fmtT(left)}</span><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="skip">Skip</button></div>`;
 }
 let wake=null;
 async function keepAwake(on){try{if(on&&SET.awake&&!wake&&navigator.wakeLock&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
@@ -659,7 +659,7 @@ function renderSheet(){
         bt=setTxt({t,n},b.b),m=bt.match(/^(.*?)(\s*×\s*)(\d+)\s*(\w+)?$/),last=b.ss[0];
       const tiles=(t==='w'&&!pin?[['Est. max',Math.round(score(t,b.b))+' kg'],['Heaviest',heavy+' kg']]:t==='time'?[['Longest',bt]]:[['Most reps',String(reps)]]).concat([['Sessions',String(ses)]]);
       body=`<div class="xh"><span class="xhl">Best set</span><b class="xhv">${m?`${esc(m[1])}<small> × ${m[3]}${m[4]?' '+esc(m[4]):''}</small>`:esc(bt)}</b><span class="xhs">${bestW?'on '+dstr(bestW.w.start):''}${last?` · last done ${ago(last.w.start)}`:''}</span></div>
-        <div class="xtiles" style="--n:${tiles.length}">${tiles.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>${t==='w'&&pin?ladder(b):''}
+        <div class="xtiles" style="--n:${tiles.length}">${tiles.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>${t==='w'&&pin?ladder(b):''}${t==='w'&&!pin?repTargets(n,score(t,b.b)):''}
         <h3 class="xsh">${t==='w'&&!pin?'Estimated max over time':t==='time'?'Longest hold over time':t==='w'||b.ss.some(x=>x.e.sets.some(s2=>(s2.kg||0)>0))?'Weight over time':'Reps over time'}</h3><div class="chartbox"><canvas id="pchart" aria-label="${esc(n)} progress chart"></canvas></div>
         <h3 class="xsh">Recent sessions</h3><ul class="xsess">${b.ss.slice(0,S.sheet.all?40:5).map(x=>`<li><div><b>${dstr(x.w.start)}</b>${x===bestW?'<em>Best</em>':''}</div><span>${setLine(x.e)}</span></li>`).join('')}</ul>${b.ss.length>5&&!S.sheet.all?`<button class="btn ghost full xmore" data-xall="1">Show all ${b.ss.length} sessions</button>`:''}`;
     }
@@ -805,7 +805,9 @@ function recWarn(r){const rec=recovery(),low=[...new Set(r.ex.map(e=>grpOf(e.n))
 function say(t){if(!SET.voice||!t||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(x){}}
 function voiceUnlock(){if(window._vU||!('speechSynthesis' in window))return;window._vU=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(x){}}
 const sayTxt=(e,x)=>e.t==='w'&&x.kg!=null&&x.kg!==''?`${+x.kg} ${e.u==='pin'?'plates':'kilos'} for ${x.reps}`:e.t==='time'?`${x.reps} seconds`:`${x.reps} reps`;
-function nextSay(){const a=S.active;if(!a)return 'Rest done.';const order=[S.fi||0,...a.ex.map((_,i)=>i)];for(const i of order){const e=a.ex[i];if(!e)continue;const si=e.sets.findIndex(x=>!x.done);if(si<0)continue;const x=e.sets[si],kg=x.kg!==''?x.kg:phVal(e,si,'kg'),rp=x.reps!==''?x.reps:phVal(e,si,'reps');return `Rest done. ${e.n}, set ${si+1}${rp!==''&&rp!=null?': '+sayTxt(e,{kg,reps:rp}):''}.`}return 'Rest done. Last sets finished, great work.'}
+function nextSet(){const a=S.active;if(!a)return null;const order=[S.fi||0,...a.ex.map((_,i)=>i)];for(const i of order){const e=a.ex[i];if(!e||e.t==='steps')continue;const si=e.sets.findIndex(x=>!x.done);if(si<0)continue;const x=e.sets[si];return {e,si,kg:x.kg!==''?x.kg:phVal(e,si,'kg'),rp:x.reps!==''?x.reps:phVal(e,si,'reps')}}return null}
+function nextSay(){const N=nextSet();if(!N)return S.active?'Rest done. Last sets finished, great work.':'Rest done.';return `Rest done. ${N.e.n}, set ${N.si+1}${N.rp!==''&&N.rp!=null?': '+sayTxt(N.e,{kg:N.kg,reps:N.rp}):''}.`}
+function nextLine(){const N=nextSet();if(!N)return '';const has=N.rp!==''&&N.rp!=null;return `Next: ${N.e.n} · set ${N.si+1}${has?' · '+setTxt(N.e,{kg:N.kg===''||N.kg==null?null:+N.kg,reps:+N.rp}):''}`}
 const LIFTS=[['Bench press',/^(barbell )?bench press|flat (barbell )?bench/i,[.5,.75,1.25,1.75,2],[.25,.5,.75,1,1.5]],['Squat',/^(barbell |back )?squat\b|^back squat/i,[.75,1.25,1.5,2.25,2.75],[.5,.75,1.25,1.5,1.75]],['Deadlift',/^(barbell |conventional )?deadlift\b|romanian deadlift/i,[1,1.5,2,2.5,3],[.5,1,1.25,1.75,2.25]],['Overhead press',/overhead press|military press|barbell shoulder press|standing shoulder press/i,[.35,.55,.8,1.05,1.35],[.2,.35,.5,.75,1]],['Row',/^(barbell |bent.?over |pendlay )?row\b|barbell row|bent.?over row/i,[.5,.75,1,1.5,1.75],[.25,.4,.65,.9,1.2]]];
 const LVL=['Beginner','Novice','Intermediate','Advanced','Elite'];
 function strengthLevels(){
@@ -821,6 +823,9 @@ function strengthLevels(){
 }
 function strengthPanel(){const D=strengthLevels();if(!D)return '';
   return `<section class="panel slv"><h2>Strength levels</h2><p class="small muted" style="margin:2px 0 10px">Estimated 1-rep max against your ${D.bw} kg body weight${D.sex==='m'||D.sex==='f'?'':', using averaged standards'}. An estimate, not a test.</p><ul>${D.rows.map(r=>`<li><button class="slrow" data-prog="${esc(r.n)}"><span class="slt"><b>${esc(r.n)}</b><span class="slp l${r.li<0?0:r.li}">${r.li<0?'Starting out':r.lvl}</span><span class="sle"><b>${r.e1}</b> kg</span></span><i class="slbar"><i style="width:${r.p.toFixed(0)}%"></i></i><small>${r.next?`${r.next.l} at ${r.next.kg} kg · ${r.ratio.toFixed(2)}x body weight`:`Top level · ${r.ratio.toFixed(2)}x body weight`}</small></button></li>`).join('')}</ul></section>`}
+
+function repTargets(n,e1){if(!(e1>0))return '';const R=[3,5,8,10,12],st=stepOf(n),rd=x=>Math.max(st,Math.floor(x/st+1e-6)*st);
+  return `<h3 class="xsh">Weight for a hard set of</h3><div class="rtg">${R.map(r=>`<div><span>${r} reps</span><b>${f1(rd(e1/(1+r/30)))}</b></div>`).join('')}</div><p class="small muted" style="margin:6px 0 0">kg, from your estimated max of ${Math.round(e1)} kg. Hard means 0 to 2 reps left.</p>`}
 
 /* ---------- focus mode ---------- */
 function stepper(f,label,v,ei,si,st){return `<div class="stepper"><span class="small muted">${label}</span><div><button class="stp" data-step="${ei}|${si}|${f}|${-st}" aria-label="Less ${label}">−</button><input type="number" inputmode="decimal" value="${esc(v)}" data-f="${f}" data-e="${ei}" data-s="${si}" aria-label="${label}"><button class="stp" data-step="${ei}|${si}|${f}|${st}" aria-label="More ${label}">+</button></div></div>`}
